@@ -43,12 +43,15 @@ const sanitizeWorkingHoursSchedule = (raw: unknown): WorkingHoursSchedule => {
   };
 };
 
-const SUPPORTED_TIMEZONES: ReadonlySet<string> = new Set(
-  Intl.supportedValuesOf('timeZone')
-);
-
-const isValidIanaTimezone = (value: unknown): value is string =>
-  typeof value === 'string' && SUPPORTED_TIMEZONES.has(value);
+const isValidIanaTimezone = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false;
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export interface StoreSettingsDto {
   storeName: string;
@@ -81,7 +84,7 @@ export interface StoreSettingsDto {
   webhookUrl: string;
   webhookEnabled: boolean;
   logoUrl: string;
-  aiProvider: 'ollama' | 'openrouter';
+  aiProvider: 'ollama' | 'openrouter' | 'gemini';
   aiModelId: string;
 }
 

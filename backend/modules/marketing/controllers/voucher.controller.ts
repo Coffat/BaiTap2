@@ -4,6 +4,11 @@ import { sendSuccess } from '../../../shared/utils/apiResponse.js';
 import asyncHandler from '../../../shared/utils/asyncHandler.js';
 
 export const getVouchers = async (req: Request, res: Response) => {
+  const customerId = req.query.customerId as string;
+  if (customerId) {
+    const items = await voucherService.getAvailableVouchersForCustomer(customerId);
+    return sendSuccess(res, 200, 'OK', items);
+  }
   sendSuccess(res, 200, 'OK', await voucherService.getVouchers());
 };
 

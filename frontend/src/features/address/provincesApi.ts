@@ -1,39 +1,23 @@
-import axios from "axios";
-
-const PROVINCES_BASE_URL = "https://provinces.open-api.vn/api/v2";
-const provincesClient = axios.create({
-  baseURL: PROVINCES_BASE_URL,
-  withCredentials: false,
-});
+import { api } from "../../lib/api";
 
 export type ProvinceItem = {
-  code: number;
-  name: string;
-  division_type?: string;
+  ProvinceID: number;
+  ProvinceName: string;
+  NameExtension?: string[];
 };
 
 export type DistrictItem = {
-  code: number;
-  name: string;
-  province_code?: number;
-  division_type?: string;
+  DistrictID: number;
+  DistrictName: string;
+  ProvinceID: number;
+  NameExtension?: string[];
 };
 
 export type WardItem = {
-  code: number;
-  name: string;
-  district_code?: number;
-  province_code?: number;
-  division_type?: string;
-};
-
-type ProvinceWithDistricts = ProvinceItem & {
-  districts?: DistrictItem[];
-  wards?: WardItem[];
-};
-
-type DistrictWithWards = DistrictItem & {
-  wards?: WardItem[];
+  WardCode: string;
+  WardName: string;
+  DistrictID: number;
+  NameExtension?: string[];
 };
 
 let cachedProvinces: ProvinceItem[] | null = null;
@@ -44,43 +28,38 @@ export async function fetchProvincesVn(): Promise<ProvinceItem[]> {
   if (cachedProvinces) {
     return cachedProvinces;
   }
-  const { data } = await provincesClient.get<ProvinceItem[]>("/p/");
-  cachedProvinces = data;
-  return data;
+  const { data } = await api.get<{ success: boolean; data: ProvinceItem[] }>("/api/v1/shipping/provinces");
+  if (data.success && data.data) {
+    cachedProvinces = data.data;
+    return cachedProvinces;
+  }
+  return [];
 }
 
-export async function fetchDistrictsByProvinceCode(provinceCode: number): Promise<DistrictItem[]> {
-  if (cachedDistricts.has(provinceCode)) {
-    return cachedDistricts.get(provinceCode) || [];
+export async function fetchDistrictsByProvinceCode(provinceId: number): Promise<DistrictItem[]> {
+  if (cachedDistricts.has(provinceId)) {
+    return cachedDistricts.get(provinceId) || [];
   }
-  const { data } = await provincesClient.get<ProvinceWithDistricts>(`/p/${provinceCode}`, {
-    params: { depth: 2 },
+  const { data } = await api.get<{ success: boolean; data: DistrictItem[] }>(`/api/v1/shipping/districts`, {
+    params: { province_id: provinceId },
   });
-  const districts = data.districts ?? [];
-  cachedDistricts.set(provinceCode, districts);
-  return districts;
+  if (data.success && data.data) {
+    cachedDistricts.set(provinceId, data.data);
+    return data.data;
+  }
+  return [];
 }
 
-export async function fetchWardsByProvinceCode(provinceCode: number): Promise<WardItem[]> {
-  if (cachedWards.has(provinceCode)) {
-    return cachedWards.get(provinceCode) || [];
+export async function fetchWardsByDistrictCode(districtId: number): Promise<WardItem[]> {
+  if (cachedWards.has(districtId)) {
+    return cachedWards.get(districtId) || [];
   }
-  const { data } = await provincesClient.get<ProvinceWithDistricts>(`/p/${provinceCode}`, {
-    params: { depth: 2 },
+  const { data } = await api.get<{ success: boolean; data: WardItem[] }>(`/api/v1/shipping/wards`, {
+    params: { district_id: districtId },
   });
-  const wards = data.wards ?? [];
-  cachedWards.set(provinceCode, wards);
-  return wards;
-}
-
-export async function fetchWardsByDistrictCode(districtCode: number): Promise<WardItem[]> {
-  if (cachedWards.has(districtCode)) {
-    return cachedWards.get(districtCode) || [];
+  if (data.success && data.data) {
+    cachedWards.set(districtId, data.data);
+    return data.data;
   }
-  const { data } = await provincesClient.get<DistrictWithWards>(`/d/${districtCode}`, {
-    params: { depth: 2 },
-  });
-  const wards = data.wards ?? [];
-  cachedWards.set(districtCode, wards);
-  return wards;
+  return [];
 }

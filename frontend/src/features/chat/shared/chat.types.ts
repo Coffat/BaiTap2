@@ -16,8 +16,19 @@ export interface ProductSuggestion {
 export interface AiMessageMetadata {
   templateType?: "plain_text" | "product_suggestions" | "clarifying";
   productSuggestions?: ProductSuggestion[];
-  /** Clarifying question chips rendered below the AI bubble (Pass3 output) */
-  clarifyingQuestions?: string[];
+  /** Clarifying question and options rendered below the AI bubble (Pass3 output) */
+  clarifyData?: {
+    question: string;
+    options: string[];
+    /** Nếu true, người dùng có thể chọn nhiều lựa chọn cùng lúc */
+    allowMultiple?: boolean;
+  };
+  /** Multi-group clarification — rendered as multiple chip groups stacked vertically */
+  clarifyGroups?: {
+    question: string;
+    options: string[];
+  }[];
+
   [key: string]: unknown;
 }
 

@@ -1789,6 +1789,7 @@ export function SettingsPage() {
                 >
                   <option value="ollama">Ollama (local)</option>
                   <option value="openrouter">OpenRouter (cloud)</option>
+                  <option value="gemini">Gemini API (cloud)</option>
                 </select>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>

@@ -8,8 +8,14 @@ import {
   getProductDetailArgumentsSchema,
   handoffToStaffArgumentsSchema,
   searchProductsArgumentsSchema,
+  clarifyRequirementArgumentsSchema,
+  estimateShippingFeeArgumentsSchema,
+  getShippingPoliciesArgumentsSchema,
 } from './toolSchemas.js';
 import { searchProductsTool } from './searchProducts.tool.js';
+import { clarifyRequirementTool } from './clarifyRequirement.tool.js';
+import { estimateShippingFeeTool } from './estimateShippingFee.tool.js';
+import { getShippingPoliciesTool } from './getShippingPolicies.tool.js';
 import type {
   AiPass1Decision,
   AiToolExecutionContext,
@@ -23,6 +29,9 @@ const toolMap = new Map<AiToolName, AiToolHandler<any>>([
   ['searchProducts', searchProductsTool],
   ['getProductDetail', getProductDetailTool],
   ['checkOrderStatus', checkOrderStatusTool],
+  ['clarifyRequirement', clarifyRequirementTool],
+  ['estimateShippingFee', estimateShippingFeeTool],
+  ['getShippingPolicies', getShippingPoliciesTool],
 ]);
 
 const validateArguments = (toolName: AiToolName, rawArguments: Record<string, unknown>) => {
@@ -30,6 +39,9 @@ const validateArguments = (toolName: AiToolName, rawArguments: Record<string, un
   if (toolName === 'searchProducts') return searchProductsArgumentsSchema.safeParse(rawArguments);
   if (toolName === 'getProductDetail') return getProductDetailArgumentsSchema.safeParse(rawArguments);
   if (toolName === 'checkOrderStatus') return checkOrderStatusArgumentsSchema.safeParse(rawArguments);
+  if (toolName === 'clarifyRequirement') return clarifyRequirementArgumentsSchema.safeParse(rawArguments);
+  if (toolName === 'estimateShippingFee') return estimateShippingFeeArgumentsSchema.safeParse(rawArguments);
+  if (toolName === 'getShippingPolicies') return getShippingPoliciesArgumentsSchema.safeParse(rawArguments);
   return { success: false as const };
 };
 
@@ -58,6 +70,7 @@ export const executeToolFromDecision = async (
 
   const argumentValidation = validateArguments(decision.toolName, decision.arguments);
   if (!argumentValidation.success) {
+    console.error(`[AI Tool] Validation failed for ${decision.toolName}:`, (argumentValidation as any).error);
     return {
       toolName: decision.toolName,
       status: 'INVALID_REQUEST',

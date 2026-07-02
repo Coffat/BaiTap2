@@ -15,6 +15,8 @@ import { isValidVietnameseMobilePhone, normalizeVietnamesePhone } from "@/lib/ph
 import { AddressDto, fetchAddresses, formatAddressLine } from "@/features/address/addressApi";
 import { VietnamAddressPicker } from "@/features/address/VietnamAddressPicker";
 import { useShippingFee } from "@/hooks/useShippingFee";
+import { MyVouchersModal } from "@/features/profile/MyVouchersModal";
+import { CustomerVoucherDto, fetchMyVouchers } from "@/features/voucher/voucherApi";
 
 export function Checkout() {
   const dispatch = useDispatch<AppDispatch>();
@@ -37,12 +39,19 @@ export function Checkout() {
   const [streetLine, setStreetLine] = useState("");
   const [toDistrictId, setToDistrictId] = useState<number | null>(null);
   const [toWardCode, setToWardCode] = useState<string | null>(null);
+  const [initialProvince, setInitialProvince] = useState<string | undefined>(undefined);
+  const [initialDistrict, setInitialDistrict] = useState<string | undefined>(undefined);
+  const [initialWard, setInitialWard] = useState<string | undefined>(undefined);
 
   // Coupon states
-  const [couponCode, setCouponCode] = useState("");
+  const reduxCouponCode = useSelector((state: RootState) => state.cart.couponCode);
+  const [couponCode, setCouponCode] = useState(reduxCouponCode || "");
   const [couponApplied, setCouponApplied] = useState(false);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [couponError, setCouponError] = useState<string | null>(null);
+
+  const [showVouchersModal, setShowVouchersModal] = useState(false);
+  const [userVouchers, setUserVouchers] = useState<CustomerVoucherDto[]>([]);
 
   // Points states
   const [pointsInput, setPointsInput] = useState<number | "">("");
@@ -76,6 +85,9 @@ export function Checkout() {
           const formatted = formatAddressLine(defaultAddress);
           setAddress((current) => current || formatted);
           setSelectedAddressId((current) => current || defaultAddress._id);
+          setInitialProvince(defaultAddress.city);
+          setInitialDistrict(defaultAddress.district);
+          setInitialWard(defaultAddress.ward);
         }
       } catch (err) {
         if (isAxiosError(err) && (err.response?.status === 401 || err.response?.status === 403)) {
@@ -111,10 +123,9 @@ export function Checkout() {
   const finalPrice = Math.max(0, subtotal + shippingCost - discountAmount - pointsDiscount);
 
   const handleResolvedAreaChange = useCallback(
-    (parts: { province?: string; district?: string; ward?: string; provinceCode?: number | null; wardCode?: string | null }) => {
-      setSelectedAddressId("");
-      if (parts.provinceCode) setToDistrictId(parts.provinceCode);
-      if (parts.wardCode) setToWardCode(parts.wardCode);
+    (parts: { province?: string; district?: string; ward?: string; provinceCode?: number | null; districtCode?: number | null; wardCode?: string | null }) => {
+      setToDistrictId(parts.districtCode ?? null);
+      setToWardCode(parts.wardCode ?? null);
       
       setAddress((current) => {
         const fallbackStreet = current.split(",")[0]?.trim() || "";
@@ -126,17 +137,21 @@ export function Checkout() {
     [streetLine]
   );
 
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) return;
+  const handleApplyCoupon = async (codeToApply?: string | React.MouseEvent) => {
+    const code = typeof codeToApply === "string" ? codeToApply.trim() : couponCode.trim();
+    if (!code) return;
     setCouponError(null);
     try {
       const response = await api.post("/api/v1/vouchers/validate", {
-        code: couponCode.trim(),
+        code,
         orderTotal: subtotal,
       });
       if (response.data.success && response.data.data) {
         setDiscountAmount(response.data.data.discountAmount);
         setCouponApplied(true);
+        if (code !== couponCode) {
+          setCouponCode(code);
+        }
         showToast("Áp dụng mã giảm giá thành công!", "success");
       } else {
         setCouponError(response.data.message || "Mã không hợp lệ.");
@@ -149,6 +164,23 @@ export function Checkout() {
         errMsg = body?.message || errMsg;
       }
       setCouponError(errMsg);
+    }
+  };
+
+  useEffect(() => {
+    if (reduxCouponCode && !couponApplied && discountAmount === 0 && !couponError) {
+      void handleApplyCoupon(reduxCouponCode);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduxCouponCode]);
+
+  const openVouchersModal = async () => {
+    setShowVouchersModal(true);
+    try {
+      const data = await fetchMyVouchers();
+      setUserVouchers(data.items);
+    } catch (err) {
+      console.error("Failed to fetch vouchers", err);
     }
   };
 
@@ -444,7 +476,10 @@ export function Checkout() {
                             onClick={() => {
                               setSelectedAddressId(savedAddress._id);
                               setAddress(formattedAddress);
-                              setStreetLine(formattedAddress.split(",")[0] ?? "");
+                              setStreetLine(savedAddress.street ?? formattedAddress.split(",")[0] ?? "");
+                              setInitialProvince(savedAddress.city);
+                              setInitialDistrict(savedAddress.district);
+                              setInitialWard(savedAddress.ward);
                             }}
                             className={`rounded-xl border px-3 py-2 text-left transition ${
                               active
@@ -466,8 +501,13 @@ export function Checkout() {
                     ) : null}
                   </div>
                 ) : null}
-                <div className="mb-3 rounded-2xl border border-white/60 bg-pure-ivory/65 p-3">
-                  <VietnamAddressPicker onResolvedChange={handleResolvedAreaChange} />
+                <div className="hidden">
+                  <VietnamAddressPicker 
+                    onResolvedChange={handleResolvedAreaChange} 
+                    initialProvinceName={initialProvince}
+                    initialDistrictName={initialDistrict}
+                    initialWardName={initialWard}
+                  />
                   <div className="mt-2">
                     <label className="mb-1 block text-xs font-medium text-dusk-gray">Số nhà, tên đường</label>
                     <input
@@ -478,25 +518,28 @@ export function Checkout() {
                     />
                   </div>
                 </div>
-                <div className="flex items-start gap-2 rounded-xl border border-crystal-border bg-pure-ivory/90 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-primary/30 transition">
+                <div className="flex items-start gap-2 rounded-xl border border-crystal-border bg-pure-ivory/50 px-3.5 py-2.5 transition">
                   <MaterialIcon name="location_on" className="text-[18px] text-dusk-gray mt-0.5" />
                   <textarea
                     required
+                    readOnly
                     rows={2}
-                    placeholder="Số 1 Võ Văn Ngân, Linh Chiểu, Thủ Đức, TP. Hồ Chí Minh"
+                    placeholder="Vui lòng chọn địa chỉ từ sổ địa chỉ ở trên"
                     value={address}
-                    onChange={(e) => {
-                      setAddress(e.target.value);
-                      if (selectedAddressId) {
-                        setSelectedAddressId("");
-                      }
-                    }}
-                    className="w-full bg-transparent text-sm text-deep-plum outline-none resize-none"
+                    className="w-full bg-transparent text-sm text-deep-plum outline-none resize-none cursor-not-allowed"
                   />
                 </div>
-                <p className="mt-1 text-xs text-dusk-gray">
-                  Bạn có thể chọn nhanh từ sổ địa chỉ hoặc chỉnh tay để giao đến địa điểm khác.
-                </p>
+                {savedAddresses.length === 0 && addressBookStatus !== "loading" ? (
+                  <p className="mt-2 text-xs text-error font-medium">
+                    Bạn chưa có địa chỉ giao hàng nào. Vui lòng thêm địa chỉ trong trang Hồ sơ trước khi thanh toán.
+                  </p>
+                ) : null}
+                {savedAddresses.length > 0 && selectedAddressId && (!toDistrictId || !toWardCode) && !isCalculatingShipping ? (
+                  <p className="mt-2 text-xs text-amber-600 font-medium bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
+                    <MaterialIcon name="warning" className="text-[14px] inline align-text-bottom mr-1" />
+                    Địa chỉ này chưa có Quận/Huyện (hoặc không khớp với chuẩn giao hàng). Vui lòng vào trang Hồ sơ để Cập nhật lại địa chỉ, nếu không phí ship không thể tính và đơn hàng không thể đặt!
+                  </p>
+                ) : null}
               </div>
 
               {/* Message Note input */}
@@ -611,8 +654,8 @@ export function Checkout() {
               {/* Submit button */}
               <button
                 type="submit"
-                disabled={loading || isCalculatingShipping}
-                className="w-full btn-hero-cta-gradient py-4 rounded-full font-bold tracking-wide text-lg shadow-md flex items-center justify-center gap-2 hover-lift active-press disabled:opacity-50"
+                disabled={loading || isCalculatingShipping || !toDistrictId || !toWardCode}
+                className="w-full btn-hero-cta-gradient py-4 rounded-full font-bold tracking-wide text-lg shadow-md flex items-center justify-center gap-2 hover-lift active-press disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
@@ -665,10 +708,19 @@ export function Checkout() {
 
               {/* Coupon Code Input Block */}
               <div className="bg-pure-ivory/50 rounded-2xl p-4 my-4 border border-crystal-border/40 space-y-3">
-                <label className="text-xs font-bold text-deep-plum block flex items-center gap-1">
-                  <MaterialIcon name="redeem" className="text-primary text-[15px]" />
-                  Mã giảm giá
-                </label>
+                <div className="flex justify-between items-center">
+                  <label className="text-xs font-bold text-deep-plum flex items-center gap-1">
+                    <MaterialIcon name="redeem" className="text-primary text-[15px]" />
+                    Mã giảm giá
+                  </label>
+                  <button
+                    type="button"
+                    onClick={openVouchersModal}
+                    className="text-xs font-bold text-primary hover:text-deep-plum transition flex items-center gap-1"
+                  >
+                    Chọn Voucher <MaterialIcon name="arrow_forward_ios" className="text-[10px]" />
+                  </button>
+                </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -788,6 +840,8 @@ export function Checkout() {
                   <span className="text-dusk-gray">Phí vận chuyển</span>
                   {isCalculatingShipping ? (
                     <div className="h-5 w-16 bg-gray-200 animate-pulse rounded-md"></div>
+                  ) : (!toDistrictId || !toWardCode) ? (
+                    <span className="text-amber-500 font-semibold italic text-xs mt-0.5">Chưa xác định</span>
                   ) : shippingCost === 0 ? (
                     <span className="text-safe-mint font-semibold">Miễn phí</span>
                   ) : (
@@ -821,8 +875,15 @@ export function Checkout() {
 
       </div>
 
-
-
+      {showVouchersModal && (
+        <MyVouchersModal
+          vouchers={userVouchers}
+          onClose={() => setShowVouchersModal(false)}
+          onSelectVoucher={(code) => {
+            handleApplyCoupon(code);
+          }}
+        />
+      )}
     </div>
   );
 }

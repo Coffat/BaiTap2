@@ -52,9 +52,18 @@ const STORE_HOURS_CONTEXTUAL_PATTERN =
 const matchesStoreHoursPattern = (text: string): boolean =>
   STORE_HOURS_EXPLICIT_PATTERN.test(text) || STORE_HOURS_CONTEXTUAL_PATTERN.test(text);
 
+const USER_ADDRESS_PATTERN =
+  /(địa chỉ của|dia chi cua|địa chỉ (là|nhận|giao|mình|em|anh|chị|tôi|shop giao)|dia chi (la|nhan|giao|minh|em|anh|chi|toi)|giao đến|giao den|ship đến|ship den|ship về|ship ve|mình ở|minh o|địa chỉ:)/i;
+
 export const isStoreInfoIntent = (content: string): boolean => {
   const text = content.trim();
   if (!text) return false;
+  
+  // If the text strongly implies the user is providing their own address, do not treat as store info
+  if (USER_ADDRESS_PATTERN.test(text)) {
+    return false;
+  }
+
   return (
     STORE_ADDRESS_PATTERN.test(text) ||
     STORE_PHONE_PATTERN.test(text) ||

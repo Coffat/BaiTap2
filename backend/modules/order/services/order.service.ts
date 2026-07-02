@@ -628,9 +628,23 @@ export const assertOrderAccess = (
   }
 };
 
+// ─── Helper: Kiểm tra đơn online đã thanh toán cần hoàn tiền ────────────────
+const isOnlinePaidOrder = (order: IOrder): boolean => {
+  const onlineMethods = [PaymentMethod.MOMO, PaymentMethod.VNPAY];
+  return (
+    onlineMethods.includes(order.paymentMethod as any) &&
+    order.paymentStatus === OrderPaymentStatus.PAID
+  );
+};
+
 /**
  * Fallback cancel flow for MongoDB installations without replica sets.
+ *
+ * Đơn online đã thanh toán (MOMO/VNPAY + PAID):
+ *  → Vẫn hủy đơn + hoàn kho, nhưng đặt paymentStatus = REFUND_PENDING
+ *    để admin xử lý hoàn tiền sau.
  */
+
 export const cancelOrderWithoutTransaction = async (
   orderId: string,
   reason: string,
@@ -642,6 +656,8 @@ export const cancelOrderWithoutTransaction = async (
 
   validateCustomerCancelRule(orderCheck, role);
 
+  const needsRefund = isOnlinePaidOrder(orderCheck);
+
   // Atomic update to prevent race conditions (double cancellation)
   const order = await Order.findOneAndUpdate(
     { 
@@ -649,11 +665,17 @@ export const cancelOrderWithoutTransaction = async (
       status: { $in: [OrderStatus.PENDING, OrderStatus.CONFIRMED] } 
     },
     {
-      $set: { status: OrderStatus.CANCELLED },
+      $set: {
+        status: OrderStatus.CANCELLED,
+        // Đơn đã thanh toán online → chờ hoàn tiền; đơn khác → CANCELLED
+        paymentStatus: needsRefund ? OrderPaymentStatus.REFUND_PENDING : OrderPaymentStatus.CANCELLED,
+      },
       $push: { 
         statusHistory: { 
           status: OrderStatus.CANCELLED, 
-          note: reason, 
+          note: needsRefund
+            ? `${reason} (Đã thanh toán online — đang chờ hoàn tiền)`
+            : reason,
           changedBy: cancelledById as any 
         } 
       }
@@ -681,6 +703,7 @@ export const cancelOrderWithoutTransaction = async (
     orderCode: order.orderCode,
     oldStatus: order.statusHistory[order.statusHistory.length - 2]?.status || OrderStatus.PENDING,
     newStatus: OrderStatus.CANCELLED,
+    needsRefund,
   }).catch(err => console.error('[EventBus] Error emitting ORDER_STATUS_CHANGED:', err));
 
   return order;
@@ -745,8 +768,14 @@ export const cancelOrder = async (
       throw new Error('Không thể hủy đơn hàng ở trạng thái này');
     }
 
+    const needsRefund = isOnlinePaidOrder(order);
     order.status = OrderStatus.CANCELLED;
-    order.statusHistory.push({ status: OrderStatus.CANCELLED, note: reason, changedBy: cancelledById as any });
+    order.paymentStatus = needsRefund ? OrderPaymentStatus.REFUND_PENDING : order.paymentStatus;
+    order.statusHistory.push({
+      status: OrderStatus.CANCELLED,
+      note: needsRefund ? `${reason} (Đã thanh toán online — đang chờ hoàn tiền)` : reason,
+      changedBy: cancelledById as any,
+    });
     await order.save({ session });
 
     // Hoàn trả kho
@@ -765,6 +794,7 @@ export const cancelOrder = async (
       orderCode: order.orderCode,
       oldStatus: order.statusHistory[order.statusHistory.length - 2]?.status || OrderStatus.PENDING,
       newStatus: OrderStatus.CANCELLED,
+      needsRefund,
     }).catch(err => console.error('[EventBus] Error emitting ORDER_STATUS_CHANGED:', err));
 
     return order;
@@ -789,8 +819,14 @@ export const cancelOrder = async (
       throw new Error('Không thể hủy đơn hàng ở trạng thái này');
     }
 
+    const needsRefund = isOnlinePaidOrder(order);
     order.status = OrderStatus.CANCELLED;
-    order.statusHistory.push({ status: OrderStatus.CANCELLED, note: reason, changedBy: cancelledById as any });
+    order.paymentStatus = needsRefund ? OrderPaymentStatus.REFUND_PENDING : order.paymentStatus;
+    order.statusHistory.push({
+      status: OrderStatus.CANCELLED,
+      note: needsRefund ? `${reason} (Đã thanh toán online — đang chờ hoàn tiền)` : reason,
+      changedBy: cancelledById as any,
+    });
     await order.save({ session: newSession });
 
     // Hoàn trả kho
@@ -811,6 +847,7 @@ export const cancelOrder = async (
       orderCode: order.orderCode,
       oldStatus: order.statusHistory[order.statusHistory.length - 2]?.status || OrderStatus.PENDING,
       newStatus: OrderStatus.CANCELLED,
+      needsRefund,
     }).catch(err => console.error('[EventBus] Error emitting ORDER_STATUS_CHANGED:', err));
 
     return order;
@@ -837,6 +874,44 @@ export const cancelOrder = async (
 export const getAttentionOrders = (limit = 5) => orderRepository.getAttentionOrders(limit);
 
 export const getAttentionOrdersCount = () => orderRepository.getAttentionOrdersCount();
+
+// ─── Xác nhận hoàn tiền (Admin) ───────────────────────────────────────────────
+/**
+ * Sau khi hủy đơn online đã thanh toán (paymentStatus = REFUND_PENDING),
+ * admin xác nhận đã hoàn tiền thủ công/gateway → cập nhật paymentStatus = REFUNDED.
+ */
+export const confirmRefund = async (
+  orderId: string,
+  confirmedById: string,
+  note?: string
+): Promise<IOrder> => {
+  const order = await Order.findById(orderId);
+  if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
+
+  if (order.paymentStatus !== OrderPaymentStatus.REFUND_PENDING) {
+    throw new AppError(
+      `Đơn hàng không ở trạng thái chờ hoàn tiền (paymentStatus hiện tại: ${order.paymentStatus})`,
+      400
+    );
+  }
+
+  if (order.status !== OrderStatus.CANCELLED) {
+    throw new AppError('Chỉ đơn hàng đã hủy mới có thể xác nhận hoàn tiền', 400);
+  }
+
+  order.paymentStatus = OrderPaymentStatus.REFUNDED;
+  order.statusHistory.push({
+    status: OrderStatus.CANCELLED,
+    note: note || 'Admin xác nhận đã hoàn tiền',
+    changedBy: confirmedById as any,
+  });
+
+  await order.save();
+
+  return order;
+};
+
+
 
 export interface PaginatedOrders {
   items: IOrder[] | AdminOrderListItemDto[];

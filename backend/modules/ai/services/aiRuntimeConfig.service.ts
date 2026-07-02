@@ -57,6 +57,11 @@ export const getEffectiveAiRuntime = async (options?: {
     runtimeSource = 'env_default';
   }
 
+  // Auto-fix gemini prefix for OpenRouter if user typed it without google/
+  if (provider === 'openrouter' && modelId.startsWith('gemini-')) {
+    modelId = `google/${modelId}`;
+  }
+
   return buildRuntimeFromCatalog(provider, modelId, runtimeSource);
 };
 

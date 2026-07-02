@@ -98,7 +98,7 @@ Yêu cầu hệ thống: Docker và Docker Compose.
 
 **Bước 1: Tải mã nguồn**
 ```bash
-git clone https://github.com/Coffat/BaiTap2.git UTE_SHOP
+git clone https://github.com/Coffat/UTE_SHOP.git 
 cd UTE_SHOP
 ```
 

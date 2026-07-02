@@ -5,6 +5,9 @@ export const AI_TOOL_NAMES = [
   'searchProducts',
   'getProductDetail',
   'checkOrderStatus',
+  'clarifyRequirement',
+  'estimateShippingFee',
+  'getShippingPolicies',
 ] as const;
 
 export type AiToolName = (typeof AI_TOOL_NAMES)[number];

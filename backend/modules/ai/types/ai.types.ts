@@ -21,8 +21,14 @@ export interface AiMessageMetadata {
     priceFrom?: number;
     inStock?: boolean;
   }>;
-  /** Clarifying question chips rendered below the AI bubble (Pass3 output) */
-  clarifyingQuestions?: string[];
+  /** Clarifying question and options rendered below the AI bubble (Pass3 output) */
+  clarifyData?: {
+    question: string;
+    options: string[];
+    /** Nếu true, người dùng có thể chọn nhiều lựa chọn cùng lúc */
+    allowMultiple?: boolean;
+  };
+
   /** Intent confidence score from the resolver (0–1) */
   confidence?: number;
   /** Handoff reason code if this message triggered staff escalation */
@@ -95,7 +101,7 @@ export interface AiHandoffDecision {
   reason: string | null;
 }
 
-export type AiProviderId = 'ollama' | 'openrouter';
+export type AiProviderId = 'ollama' | 'openrouter' | 'gemini';
 export type AiRuntimeSource = 'store_settings' | 'env_default';
 export type AiHealthStatusCode =
   | 'ready'

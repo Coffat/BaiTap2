@@ -59,8 +59,6 @@ import type { EffectiveAiRuntime } from '../types/ai.types.js';
 import { parsePass1Decision } from '../tools/toolParser.js';
 import { executeToolFromDecision } from '../tools/toolRegistry.js';
 import { recordAiToolCall } from './aiToolCall.service.js';
-import { shouldRunPass3 } from './aiClarifyTrigger.js';
-import { generateClarifyingQuestions } from './aiClarify.service.js';
 import type { AiPass1Decision, ParsedPass1Decision } from '../tools/tool.types.js';
 import {
   acquireConversationStreamLock,
@@ -813,6 +811,28 @@ export const streamAiReplyForCustomer = async ({
         error: null,
         rawText: JSON.stringify(decision),
       };
+    } else if (resolvedIntent.primaryIntent === 'needs_clarification_order') {
+      const orderCode = resolvedIntent.orderCode || 'đơn hàng này';
+      const orderClarifyMsg = `Dạ, bạn cần hỗ trợ gì cho đơn hàng ${orderCode} ạ?\n- Kiểm tra trạng thái đơn hàng\n- Hủy đơn / Hoàn tiền\n- Đổi địa chỉ\n- Phản ánh / Khiếu nại`;
+      streamDeterministicTokens(orderClarifyMsg, onToken);
+      await assertAiFinalizeEligibility(conversation._id.toString());
+      const fallbackMeta = buildChatMetadata({
+        responseMode: 'deterministic',
+        source: 'clarify_order_intent',
+        clarifyData: {
+          question: `Bạn cần hỗ trợ gì cho đơn hàng ${orderCode}?`,
+          options: ['Kiểm tra trạng thái', 'Hủy đơn/Hoàn tiền', 'Đổi địa chỉ', 'Phản ánh/Khiếu nại'],
+          allowMultiple: false,
+        },
+      });
+      const fallbackMsg = await persistAiMessage(conversation, orderClarifyMsg, fallbackMeta, null);
+      return {
+        aiMessageId: fallbackMsg._id.toString(),
+        conversationId: conversation._id.toString(),
+        handoffReason: null,
+        finalContent: orderClarifyMsg,
+        metadata: fallbackMeta,
+      };
     } else if (resolvedIntent.primaryIntent === 'explicit_handoff_or_sensitive') {
       // When the shop is outside working hours, replace staff escalation with a
       // soft outside-hours notice so customers are informed rather than queued.
@@ -1188,31 +1208,13 @@ export const streamAiReplyForCustomer = async ({
       notifyHandoff(handoffReason);
     }
 
-    // --- Pass3: Clarifying Questions ---
-    // Runs only after Pass2 streaming completes — user already sees the full answer.
-    // Any failure is silently swallowed; the main response is never affected.
-    let clarifyingQuestions: string[] | undefined;
-    if (!handoffReason && shouldRunPass3(customerQuery, resolvedIntent)) {
-      const questions = await generateClarifyingQuestions(
-        activeRuntime,
-        customerQuery,
-        abortSignal,
-      );
-      if (questions && questions.length > 0) {
-        clarifyingQuestions = questions;
-      }
-    }
-
     const messageMetadata = buildChatMetadata({
       latencyMs,
       handoffReason,
-      templateType: clarifyingQuestions
-        ? 'clarifying'
-        : productSuggestions.length > 0
+      templateType: productSuggestions.length > 0
           ? 'product_suggestions'
           : 'plain_text',
       productSuggestions: productSuggestions.length > 0 ? productSuggestions : undefined,
-      clarifyingQuestions,
     });
 
     const persistedContent = truncateChatMessageContent(finalContent);

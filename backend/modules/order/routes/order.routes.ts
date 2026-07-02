@@ -79,4 +79,14 @@ router.post(
   orderController.requestReturn
 );
 
+// PATCH /api/v1/orders/:id/confirm-refund – ADMIN/SALES xác nhận đã hoàn tiền
+router.patch(
+  '/:id/confirm-refund',
+  authenticate, authorize('ADMIN', 'SALES'),
+  param('id').isMongoId().withMessage('Order ID không hợp lệ'),
+  handleValidationErrors,
+  orderController.confirmRefund
+);
+
 export default router;
+

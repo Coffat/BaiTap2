@@ -139,7 +139,7 @@ export const validateAdminCreateProduct = [
     .optional()
     .isIn(Object.values(ProductStatus))
     .withMessage(`status phải là: ${Object.values(ProductStatus).join(', ')}`),
-  body('mainImageUrl').optional().trim().isURL().withMessage('mainImageUrl không hợp lệ'),
+  body('mainImageUrl').optional({ checkFalsy: true }).trim().isURL().withMessage('mainImageUrl không hợp lệ'),
   handleValidationErrors,
 ];
 

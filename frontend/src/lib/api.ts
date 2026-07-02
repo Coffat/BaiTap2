@@ -25,17 +25,66 @@ export const api = axios.create({
   },
 });
 
+let isRefreshing = false;
+let failedQueue: any[] = [];
+
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (isAxiosError(error)) {
-      const status = error.response?.status;
-      // 403 = đã đăng nhập nhưng không đủ quyền (vd. staff gọi /favorites) — không logout
-      if (status === 401) {
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (isAxiosError(error) && error.response?.status === 401 && !originalRequest._retry) {
+      // If the request is for the refresh token API itself, don't retry to avoid infinite loop
+      if (originalRequest.url?.includes("/auth/refresh")) {
         clearAuthSessionFlag();
         runUnauthorizedHandler();
+        return Promise.reject(error);
+      }
+
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then(() => {
+            return api(originalRequest);
+          })
+          .catch((err) => {
+            return Promise.reject(err);
+          });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const baseUrl = resolveBaseURL();
+        await axios.post(`${baseUrl}/api/v1/auth/refresh`, {}, { withCredentials: true });
+        
+        isRefreshing = false;
+        processQueue(null);
+        
+        return api(originalRequest);
+      } catch (refreshError) {
+        isRefreshing = false;
+        processQueue(refreshError);
+        
+        clearAuthSessionFlag();
+        runUnauthorizedHandler();
+        return Promise.reject(refreshError);
       }
     }
+
     return Promise.reject(error);
   }
 );

@@ -1,0 +1,298 @@
+[
+  {
+    "name": "Home",
+    "url": "/",
+    "category": "User",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/User_Home.png",
+    "fileName": "User_Home.png",
+    "success": true
+  },
+  {
+    "name": "ProductList",
+    "url": "/products",
+    "category": "User",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/User_ProductList.png",
+    "fileName": "User_ProductList.png",
+    "success": true
+  },
+  {
+    "name": "Categories",
+    "url": "/categories",
+    "category": "User",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/User_Categories.png",
+    "fileName": "User_Categories.png",
+    "success": true
+  },
+  {
+    "name": "BlogList",
+    "url": "/blogs",
+    "category": "User",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/User_BlogList.png",
+    "fileName": "User_BlogList.png",
+    "success": true
+  },
+  {
+    "name": "Support",
+    "url": "/support",
+    "category": "User",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/User_Support.png",
+    "fileName": "User_Support.png",
+    "success": true
+  },
+  {
+    "name": "Login",
+    "url": "/login",
+    "category": "Auth",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Auth_Login.png",
+    "fileName": "Auth_Login.png",
+    "success": true
+  },
+  {
+    "name": "Register",
+    "url": "/register",
+    "category": "Auth",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Auth_Register.png",
+    "fileName": "Auth_Register.png",
+    "success": true
+  },
+  {
+    "name": "ForgotPassword",
+    "url": "/forgot-password",
+    "category": "Auth",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Auth_ForgotPassword.png",
+    "fileName": "Auth_ForgotPassword.png",
+    "success": true
+  },
+  {
+    "name": "Cart",
+    "url": "/cart",
+    "category": "User",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/User_Cart.png",
+    "fileName": "User_Cart.png",
+    "success": true
+  },
+  {
+    "name": "Checkout",
+    "url": "/checkout",
+    "category": "User",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/User_Checkout.png",
+    "fileName": "User_Checkout.png",
+    "success": true
+  },
+  {
+    "name": "ProfileOverview",
+    "url": "/user/profile/overview",
+    "category": "Profile",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Profile_ProfileOverview.png",
+    "fileName": "Profile_ProfileOverview.png",
+    "success": true
+  },
+  {
+    "name": "UserOrders",
+    "url": "/user/profile/orders",
+    "category": "Profile",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Profile_UserOrders.png",
+    "fileName": "Profile_UserOrders.png",
+    "success": true
+  },
+  {
+    "name": "Addresses",
+    "url": "/user/profile/addresses",
+    "category": "Profile",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Profile_Addresses.png",
+    "fileName": "Profile_Addresses.png",
+    "success": true
+  },
+  {
+    "name": "Favorites",
+    "url": "/user/profile/favorites",
+    "category": "Profile",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Profile_Favorites.png",
+    "fileName": "Profile_Favorites.png",
+    "success": true
+  },
+  {
+    "name": "UserNotifications",
+    "url": "/user/profile/notifications",
+    "category": "Profile",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Profile_UserNotifications.png",
+    "fileName": "Profile_UserNotifications.png",
+    "success": true
+  },
+  {
+    "name": "AdminDashboard",
+    "url": "/admin/dashboard",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminDashboard.png",
+    "fileName": "Admin_AdminDashboard.png",
+    "success": true
+  },
+  {
+    "name": "AdminOrders",
+    "url": "/admin/orders",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminOrders.png",
+    "fileName": "Admin_AdminOrders.png",
+    "success": true
+  },
+  {
+    "name": "AdminProducts",
+    "url": "/admin/products",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminProducts.png",
+    "fileName": "Admin_AdminProducts.png",
+    "success": true
+  },
+  {
+    "name": "AdminCategories",
+    "url": "/admin/categories",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminCategories.png",
+    "fileName": "Admin_AdminCategories.png",
+    "success": true
+  },
+  {
+    "name": "AdminCustomers",
+    "url": "/admin/customers",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminCustomers.png",
+    "fileName": "Admin_AdminCustomers.png",
+    "success": true
+  },
+  {
+    "name": "AdminStaff",
+    "url": "/admin/staff",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminStaff.png",
+    "fileName": "Admin_AdminStaff.png",
+    "success": true
+  },
+  {
+    "name": "AdminReports",
+    "url": "/admin/reports",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminReports.png",
+    "fileName": "Admin_AdminReports.png",
+    "success": true
+  },
+  {
+    "name": "AdminSettings",
+    "url": "/admin/settings",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminSettings.png",
+    "fileName": "Admin_AdminSettings.png",
+    "success": true
+  },
+  {
+    "name": "AdminBlogs",
+    "url": "/admin/blogs",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminBlogs.png",
+    "fileName": "Admin_AdminBlogs.png",
+    "success": true
+  },
+  {
+    "name": "AdminReviews",
+    "url": "/admin/reviews",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminReviews.png",
+    "fileName": "Admin_AdminReviews.png",
+    "success": true
+  },
+  {
+    "name": "AdminMarketing",
+    "url": "/admin/marketing",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminMarketing.png",
+    "fileName": "Admin_AdminMarketing.png",
+    "success": true
+  },
+  {
+    "name": "AdminChat",
+    "url": "/admin/chat",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminChat.png",
+    "fileName": "Admin_AdminChat.png",
+    "success": true
+  },
+  {
+    "name": "AdminNotifications",
+    "url": "/admin/notifications",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminNotifications.png",
+    "fileName": "Admin_AdminNotifications.png",
+    "success": true
+  },
+  {
+    "name": "AdminSupport",
+    "url": "/admin/support",
+    "category": "Admin",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Admin_AdminSupport.png",
+    "fileName": "Admin_AdminSupport.png",
+    "success": true
+  },
+  {
+    "name": "WarehouseDashboard",
+    "url": "/warehouse/dashboard",
+    "category": "Warehouse",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Warehouse_WarehouseDashboard.png",
+    "fileName": "Warehouse_WarehouseDashboard.png",
+    "success": true
+  },
+  {
+    "name": "WarehouseStock",
+    "url": "/warehouse/stock",
+    "category": "Warehouse",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Warehouse_WarehouseStock.png",
+    "fileName": "Warehouse_WarehouseStock.png",
+    "success": true
+  },
+  {
+    "name": "WarehouseImport",
+    "url": "/warehouse/import",
+    "category": "Warehouse",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Warehouse_WarehouseImport.png",
+    "fileName": "Warehouse_WarehouseImport.png",
+    "success": true
+  },
+  {
+    "name": "WarehouseRecipes",
+    "url": "/warehouse/recipes",
+    "category": "Warehouse",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Warehouse_WarehouseRecipes.png",
+    "fileName": "Warehouse_WarehouseRecipes.png",
+    "success": true
+  },
+  {
+    "name": "WarehouseTransactions",
+    "url": "/warehouse/transactions",
+    "category": "Warehouse",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Warehouse_WarehouseTransactions.png",
+    "fileName": "Warehouse_WarehouseTransactions.png",
+    "success": true
+  },
+  {
+    "name": "StoreDashboard",
+    "url": "/store/dashboard",
+    "category": "Store",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Store_StoreDashboard.png",
+    "fileName": "Store_StoreDashboard.png",
+    "success": true
+  },
+  {
+    "name": "StoreOrders",
+    "url": "/store/orders",
+    "category": "Store",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Store_StoreOrders.png",
+    "fileName": "Store_StoreOrders.png",
+    "success": true
+  },
+  {
+    "name": "StoreCreateOrder",
+    "url": "/store/orders/create",
+    "category": "Store",
+    "filePath": "/Users/vuthang/Documents/CCNPMM/UTE_SHOP/figma_export/screenshots/Store_StoreCreateOrder.png",
+    "fileName": "Store_StoreCreateOrder.png",
+    "success": true
+  }
+]

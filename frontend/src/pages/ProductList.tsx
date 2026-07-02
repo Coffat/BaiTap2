@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { getProductCardVariantProps } from "@/lib/variant";
@@ -7,21 +8,9 @@ import { AppDispatch, RootState } from "@/store";
 import { fetchProducts, BackendProduct, getReviewAverage } from "@/features/catalog/catalogSlice";
 import { fetchCategories } from "@/features/catalog/categoriesSlice";
 import { MaterialIcon } from "@/components/ui/MaterialIcon";
-import { images } from "@/lib/images";
-
-const { products: imgProducts } = images;
-
 // Helper giải quyết ảnh cho hoa kể cả từ database hoặc mock
-export const getProductImage = (slugOrId: string): string => {
-  const key = slugOrId.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-  if (key in imgProducts) {
-    return imgProducts[key as keyof typeof imgProducts].src;
-  }
-  if (slugOrId.includes("lavender") || slugOrId.includes("oai-huong")) return imgProducts.lavenderDream.src;
-  if (slugOrId.includes("blush") || slugOrId.includes("tulip")) return imgProducts.blushWhisper.src;
-  if (slugOrId.includes("purple") || slugOrId.includes("cat-tuong")) return imgProducts.purpleSymphony.src;
-  if (slugOrId.includes("pure") || slugOrId.includes("lan-ho-diep")) return imgProducts.pureElegance.src;
-  return imgProducts.lavenderDream.src;
+export const getProductImage = (_slugOrId?: string): string => {
+  return "https://lh3.googleusercontent.com/aida-public/AB6AXuBMJ3-Ea78WayHPejlpSsoKWf1DwuqSaorqxZlE1AYjedTSblB_rw4YLRo3EfhUKAFUeK0uA58HUTegsNVoC7VtCq1xEhmSyyYGFwP2nEwZnDoKBLVVQuSgBHrrkRcGazkkBg7znr9K5u6fFHr5fcZS1_i64eKHiXxwnT3D5zhVM2xGOKUbjYd8luykmalu7UFC-ksfGICcmQF00nJbLC67Jd0hlDnEziL4cuRHV4RrJkozf_Nm3pPj7NM9upneSv9mKYqkmgDaizM";
 };
 
 // Định dạng giá tiền Việt Nam Đồng
@@ -73,8 +62,10 @@ export function ProductList() {
   const { products, loading, pagination } = useSelector((state: RootState) => state.catalog);
   const categories = useSelector((state: RootState) => state.categories?.items || []);
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [category, setCategory] = useState("Tất cả"); // Holds "Tất cả" or the selected category's slug
   const [priceRange, setPriceRange] = useState("Mức giá: Tất cả");
   const [color, setColor] = useState("Màu sắc: Tất cả");
@@ -94,6 +85,14 @@ export function ProductList() {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch, category, color, style, priceRange, sortBy]);
+
+  // Update search term when URL changes
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null && q !== searchTerm) {
+      setSearchTerm(q);
+    }
+  }, [searchParams]);
 
   // Debounce search input
   useEffect(() => {

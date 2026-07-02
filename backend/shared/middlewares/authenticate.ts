@@ -3,19 +3,19 @@ import jwt from 'jsonwebtoken';
 import { sendError } from '../utils/apiResponse.js';
 
 // Global declaration merging to add 'user' to Express.Request
+// @types/passport khai báo req.user?: Express.User, nên ta mở rộng Express.User
 declare global {
   namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        email: string;
-        role: string;
-        iat?: number;
-        exp?: number;
-      };
+    interface User {
+      id: string;
+      email: string;
+      role: string;
+      iat?: number;
+      exp?: number;
     }
   }
 }
+
 
 /**
  * Middleware: authenticate
@@ -24,7 +24,12 @@ declare global {
  * Tất cả route private đều phải đi qua middleware này.
  */
 export const authenticate = (req: Request, res: Response, next: NextFunction) => {
-  const token = req.cookies?.accessToken;
+  let token = req.cookies?.accessToken;
+
+  // Fallback to Authorization Header
+  if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+    token = req.headers.authorization.split(' ')[1];
+  }
 
   if (!token) {
     return sendError(res, 401, 'Access denied. No token provided.');

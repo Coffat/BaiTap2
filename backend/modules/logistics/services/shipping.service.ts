@@ -146,4 +146,59 @@ export class ShippingService {
       throw new Error(`Lỗi tính phí vận chuyển: ${message}`);
     }
   }
+
+  /**
+   * Lấy danh sách Tỉnh/Thành phố từ GHN
+   */
+  public static async getProvinces(): Promise<any> {
+    try {
+      const response = await ghnClient.get('/master-data/province');
+      if (response.data.code === 200) {
+        return response.data.data.filter((p: any) => {
+          const name = p.ProvinceName.toLowerCase();
+          return !name.includes('test') && !name.includes('hà nội 02');
+        });
+      }
+      throw new Error(response.data.message || 'Lỗi lấy danh sách tỉnh thành');
+    } catch (error: any) {
+      console.error('Error fetching GHN provinces:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Lấy danh sách Quận/Huyện từ GHN
+   */
+  public static async getDistricts(provinceId: number): Promise<any> {
+    try {
+      const response = await ghnClient.get('/master-data/district', {
+        params: { province_id: provinceId }
+      });
+      if (response.data.code === 200) {
+        return response.data.data;
+      }
+      throw new Error(response.data.message || 'Lỗi lấy danh sách quận huyện');
+    } catch (error: any) {
+      console.error('Error fetching GHN districts:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Lấy danh sách Phường/Xã từ GHN
+   */
+  public static async getWards(districtId: number): Promise<any> {
+    try {
+      const response = await ghnClient.get('/master-data/ward', {
+        params: { district_id: districtId }
+      });
+      if (response.data.code === 200) {
+        return response.data.data;
+      }
+      throw new Error(response.data.message || 'Lỗi lấy danh sách phường xã');
+    } catch (error: any) {
+      console.error('Error fetching GHN wards:', error.response?.data || error.message);
+      throw error;
+    }
+  }
 }

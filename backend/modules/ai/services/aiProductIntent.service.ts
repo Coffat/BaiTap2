@@ -13,14 +13,42 @@ export interface ProductSearchIntent {
   };
 }
 
+/**
+ * Strong purchase/product signals — the customer clearly wants to buy or see products.
+ * NOTE: 'tư vấn', 'gợi ý', 'đề xuất' are intentionally excluded here because they are
+ * vague consultation openers that should trigger clarifying questions (Pass3) rather
+ * than an immediate product search.
+ */
 const PRODUCT_INTENT_PATTERN =
-  /\b(tư vấn|tu van|gợi ý|goi y|đề xuất|de xuat|sản phẩm|san pham|mẫu hoa|mau hoa|muốn mua|muon mua|cần hoa|can hoa|chọn hoa|chon hoa|phong cách|phong cach|ngân sách|ngan sach|tầm|tam|dưới|duoi|khoảng|khoang|triệu|trieu|tr\d|bó hoa|bo hoa|bình hoa|binh hoa|quà tặng|qua tang|lãng mạn|lang man|sinh nhật|sinh nhat|khai trương|khai truong|đám cưới|dam cuoi|chúc mừng|chuc mung|chia buồn|chia buon|viếng|vien)\b/i;
+  /\b(sản phẩm|san pham|mẫu hoa|mau hoa|muốn mua|muon mua|cần hoa|can hoa|chọn hoa|chon hoa|phong cách|phong cach|ngân sách|ngan sach|tầm|tam|dưới|duoi|khoảng|khoang|triệu|trieu|tr\d|bó hoa|bo hoa|bình hoa|binh hoa|quà tặng|qua tang|lãng mạn|lang man|sinh nhật|sinh nhat|khai trương|khai truong|đám cưới|dam cuoi|chúc mừng|chuc mung|chia buồn|chia buon|viếng|vien)\b/i;
+
+/**
+ * Weak consultation signals — customer is asking for advice but hasn't specified
+ * occasion, budget, or style. These alone should trigger Pass3 clarifying questions.
+ */
+const CONSULTATION_ONLY_PATTERN =
+  /\b(tư vấn|tu van|gợi ý hoa|goi y hoa|đề xuất hoa|de xuat hoa|tư vấn hoa|tu van hoa|muốn tặng|muon tang|cần tặng|can tang)\b/i;
 
 const OTHER_SUGGESTION_PATTERN =
   /\b(gợi ý khác|goi y khac|mẫu khác|mau khac|sản phẩm khác|san pham khac|xem thêm|xem them|khác đi|khac di)\b/i;
 
 const SPECIFIC_OCCASION_PATTERN =
   /\b(lãng mạn|lang man|sinh nhật|sinh nhat|khai trương|khai truong|đám cưới|dam cuoi|cưới|cuoi|chia buồn|chia buon|viếng|vien|sang trọng|sang trong|tối giản|toi gian)\b/i;
+
+/**
+ * Returns true if the message is a vague consultation opener without strong signals
+ * (no specific occasion, budget, style, or product keywords).
+ * Used by the intent resolver to downgrade confidence and allow Pass3 to run.
+ */
+export const isConsultationOnlySignal = (content: string): boolean => {
+  const trimmed = content.trim();
+  if (!CONSULTATION_ONLY_PATTERN.test(trimmed)) return false;
+  // If it also matches strong purchase/occasion signals, it's specific enough
+  if (PRODUCT_INTENT_PATTERN.test(trimmed)) return false;
+  if (SPECIFIC_OCCASION_PATTERN.test(trimmed)) return false;
+  if (extractBudgetMaxFromText(trimmed) !== undefined) return false;
+  return true;
+};
 
 interface StyleKeywordEntry {
   pattern: RegExp;
@@ -55,6 +83,9 @@ const hasProductIntentSignal = (content: string): boolean => {
   if (!trimmed) return false;
   if (PRODUCT_INTENT_PATTERN.test(trimmed)) return true;
   if (OTHER_SUGGESTION_PATTERN.test(trimmed)) return true;
+  // Standalone consultation signals are included so the AI can still respond;
+  // the confidence downgrade in the intent resolver handles Pass3 triggering.
+  if (CONSULTATION_ONLY_PATTERN.test(trimmed)) return true;
   return extractBudgetMaxFromText(trimmed) !== undefined;
 };
 

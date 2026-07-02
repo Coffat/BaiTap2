@@ -21,14 +21,36 @@ const toCurrency = (value?: number) => {
 };
 
 /**
- * Extract clarifying questions from an AI message's metadata.
- * Returns an empty array if none present or invalid.
+ * Extract clarifying data from an AI message's metadata.
+ * Returns null if none present or invalid.
  */
-const getClarifyingQuestions = (message: Message): string[] => {
-  const qs = message.metadata?.clarifyingQuestions;
-  if (!Array.isArray(qs)) return [];
-  return qs.filter((q): q is string => typeof q === "string" && q.trim().length > 0);
+const getClarifyData = (
+  message: Message
+): { question: string; options: string[]; allowMultiple: boolean } | null => {
+  const data = message.metadata?.clarifyData;
+  if (!data || typeof data.question !== "string" || !Array.isArray(data.options)) return null;
+  const options = data.options.filter((o): o is string => typeof o === "string" && o.trim().length > 0);
+  if (options.length === 0) return null;
+  return { question: data.question, options, allowMultiple: data.allowMultiple === true };
 };
+
+/** Normalise both clarifyGroups (multi) and clarifyData (legacy) into a unified groups array */
+const getClarifyGroups = (
+  message: Message
+): { question: string; options: string[] }[] | null => {
+  const groups = message.metadata?.clarifyGroups;
+  if (Array.isArray(groups) && groups.length > 0) {
+    const valid = (groups as { question: string; options: string[] }[]).filter(
+      (g) => typeof g.question === "string" && Array.isArray(g.options) && g.options.length > 0
+    );
+    if (valid.length > 0) return valid;
+  }
+  // Fall back to legacy flat format
+  const flat = getClarifyData(message);
+  if (!flat) return null;
+  return [{ question: flat.question, options: flat.options }];
+};
+
 
 /**
  * Lightweight analytics helper for clarify chip events.
@@ -71,10 +93,14 @@ export function CustomerChatWidget() {
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // ID of the AI message whose clarifying chips are currently visible (null = none)
   const [activeClarifyMessageId, setActiveClarifyMessageId] = useState<string | null>(null);
   // ID of the AI message whose chips are disabled while a chip send is in-flight
   const [sendingChipMessageId, setSendingChipMessageId] = useState<string | null>(null);
+  // Multi-select clarify state — keyed by group index
+  const [selectedOptionsByGroup, setSelectedOptionsByGroup] = useState<Record<number, string[]>>({});
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [customOtherText, setCustomOtherText] = useState("");
+
   const listRef = useRef<HTMLDivElement | null>(null);
   const typingTimerRef = useRef<number | null>(null);
   const aiStreamCloseRef = useRef<(() => void) | null>(null);
@@ -211,9 +237,13 @@ export function CustomerChatWidget() {
           });
           aiTempMessageIdRef.current = aiMessageId;
           aiStreamCloseRef.current = null;
-          // Show clarifying chips if Pass3 returned questions
-          const clarifyingQuestions = metadata?.clarifyingQuestions;
-          if (Array.isArray(clarifyingQuestions) && clarifyingQuestions.length > 0) {
+          // Show clarifying chips if message has clarifyData OR clarifyGroups
+          const typedMetadata = metadata as Message["metadata"];
+          const clarifyData = typedMetadata?.clarifyData;
+          const clarifyGroups = typedMetadata?.clarifyGroups;
+          const hasClarifyData = clarifyData && typeof clarifyData.question === "string" && Array.isArray(clarifyData.options) && clarifyData.options.length > 0;
+          const hasClarifyGroups = Array.isArray(clarifyGroups) && clarifyGroups.length > 0;
+          if (hasClarifyData || hasClarifyGroups) {
             setActiveClarifyMessageId(aiMessageId);
             logClarifyEvent("clarify_shown", aiMessageId);
           }
@@ -270,11 +300,18 @@ export function CustomerChatWidget() {
       const conv = await createOrGetCustomerConversation();
       setConversation(conv);
       const page = await getCustomerMessages(conv._id, undefined, 30);
-      setMessages(
-        page.items
-          .filter(shouldDisplayMessage)
-          .map((item) => ({ ...item, deliveryState: "sent" as const }))
-      );
+      const filteredItems = page.items
+        .filter(shouldDisplayMessage)
+        .map((item) => ({ ...item, deliveryState: "sent" as const }));
+      setMessages(filteredItems);
+
+      const lastItem = filteredItems[filteredItems.length - 1];
+      if (lastItem && lastItem.senderType === "ai" && getClarifyData(lastItem)) {
+        setActiveClarifyMessageId(lastItem._id);
+      } else {
+        setActiveClarifyMessageId(null);
+      }
+
       setHasMore(page.pagination.hasMore);
       setNextBefore(page.pagination.nextBefore);
       chatSocket.emit("join_conversation", { conversationId: conv._id });
@@ -409,6 +446,9 @@ export function CustomerChatWidget() {
     if (activeClarifyMessageId) {
       logClarifyEvent("clarify_ignored", activeClarifyMessageId);
       setActiveClarifyMessageId(null);
+      setSelectedOptionsByGroup({});
+      setShowCustomInput(false);
+      setCustomOtherText("");
     }
     try {
       await sendMessage(content, clientMessageId);
@@ -426,28 +466,55 @@ export function CustomerChatWidget() {
     }
   }, [activeClarifyMessageId, conversation, input, sendMessage]);
 
+
+
+
   /**
-   * Handle a clarifying chip click:
-   * 1. Disable chips immediately (prevent double-click)
-   * 2. Send the chip text as a customer message
-   * 3. On success → dismiss chips
-   * 4. On failure → re-enable chips so user can retry
+   * Handle multi-select clarify submit:
+   * Gom các lựa chọn đã tick + custom text (nếu có) thành 1 tin nhắn rồi gửi.
    */
-  const handleChipClick = useCallback(
-    async (chipText: string, sourceMessageId: string) => {
+  const handleClarifySubmit = useCallback(
+    async (sourceMessageId: string, groups: { question: string; options: string[] }[]) => {
       if (!conversation || sendingChipMessageId) return;
-      setSendingChipMessageId(sourceMessageId); // disable all chips for this bubble
+      // Collect selections from each group: "Q: A1, A2"
+      const parts: string[] = [];
+      groups.forEach((g, idx) => {
+        const selected = selectedOptionsByGroup[idx] ?? [];
+        if (selected.length > 0) {
+          parts.push(`${g.question}: ${selected.join(", ")}`);
+        }
+      });
+      const trimmed = customOtherText.trim();
+      if (trimmed) parts.push(trimmed);
+      if (parts.length === 0) return;
+      const content = parts.join(" | ");
+      setSendingChipMessageId(sourceMessageId);
       try {
-        await sendMessage(chipText, createClientMessageId());
-        setActiveClarifyMessageId(null); // dismiss on success
+        await sendMessage(content, createClientMessageId());
+        setActiveClarifyMessageId(null);
+        setSelectedOptionsByGroup({});
+        setShowCustomInput(false);
+        setCustomOtherText("");
         setSendingChipMessageId(null);
-        logClarifyEvent("clarify_clicked", sourceMessageId, chipText);
+        logClarifyEvent("clarify_clicked", sourceMessageId, content);
       } catch {
-        setSendingChipMessageId(null); // re-enable on failure
+        setSendingChipMessageId(null);
       }
     },
-    [conversation, sendMessage, sendingChipMessageId],
+    [conversation, customOtherText, selectedOptionsByGroup, sendMessage, sendingChipMessageId],
   );
+
+  /** Toggle một option trong một group cụ thể */
+  const toggleGroupOption = useCallback((groupIdx: number, opt: string) => {
+    setSelectedOptionsByGroup((prev) => {
+      const current = prev[groupIdx] ?? [];
+      const next = current.includes(opt)
+        ? current.filter((o) => o !== opt)
+        : [...current, opt];
+      return { ...prev, [groupIdx]: next };
+    });
+  }, []);
+
 
   const requestHandoff = useCallback(async () => {
     if (!conversation) return;
@@ -587,24 +654,119 @@ export function CustomerChatWidget() {
                         {msg.senderType === "ai" && msg.deliveryState === "sending" && (
                           <div className="mt-1 text-[10px] font-medium text-indigo-700/80">AI đang trả lời...</div>
                         )}
-                        {/* Clarifying question chips — Pass3 output */}
+                        {/* Clarifying question and options — multi-group */}
                         {msg.senderType === "ai" &&
                           msg._id === activeClarifyMessageId &&
-                          getClarifyingQuestions(msg).length > 0 && (
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              {getClarifyingQuestions(msg).map((q) => (
+                          (() => {
+                            const groups = getClarifyGroups(msg);
+                            if (!groups) return null;
+                            const isLoading = sendingChipMessageId === msg._id;
+                            const hasSelection =
+                              Object.values(selectedOptionsByGroup).some((v) => v.length > 0) ||
+                              customOtherText.trim().length > 0;
+                            return (
+                              <div className="mt-3 border-t border-indigo-200/60 pt-3 space-y-4">
+                                {groups.map((group, gIdx) => {
+                                  const groupSelections = selectedOptionsByGroup[gIdx] ?? [];
+                                  return (
+                                    <div key={gIdx}>
+                                      <p className="mb-2 text-[12px] font-semibold text-indigo-950">
+                                        {group.question}
+                                      </p>
+                                      <div className="flex flex-col gap-1.5">
+                                        {group.options.map((opt) => {
+                                          const checked = groupSelections.includes(opt);
+                                          return (
+                                            <button
+                                              key={opt}
+                                              type="button"
+                                              disabled={isLoading}
+                                              onClick={() => toggleGroupOption(gIdx, opt)}
+                                              className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-medium transition disabled:opacity-60 ${
+                                                checked
+                                                  ? "border-indigo-500 bg-indigo-100 text-indigo-900"
+                                                  : "border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50"
+                                              }`}
+                                            >
+                                              <span
+                                                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition ${
+                                                  checked
+                                                    ? "border-indigo-500 bg-indigo-500"
+                                                    : "border-indigo-300 bg-white"
+                                                }`}
+                                              >
+                                                {checked && (
+                                                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                                                    <path d="M2 5l2.5 2.5L8 3" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                                                  </svg>
+                                                )}
+                                              </span>
+                                              <span>{opt}</span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                                {/* Custom other input */}
+                                <div>
+                                  <button
+                                    type="button"
+                                    disabled={isLoading}
+                                    onClick={() => {
+                                      setShowCustomInput((prev) => !prev);
+                                      if (showCustomInput) setCustomOtherText("");
+                                    }}
+                                    className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-medium transition disabled:opacity-60 ${
+                                      showCustomInput
+                                        ? "border-indigo-500 bg-indigo-100 text-indigo-900"
+                                        : "border-dashed border-indigo-300 bg-white text-indigo-500 hover:bg-indigo-50"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition ${
+                                        showCustomInput
+                                          ? "border-indigo-500 bg-indigo-500"
+                                          : "border-indigo-300 bg-white"
+                                      }`}
+                                    >
+                                      {showCustomInput && (
+                                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                                          <path d="M2 5l2.5 2.5L8 3" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                      )}
+                                    </span>
+                                    <span>Khác...</span>
+                                  </button>
+                                  {showCustomInput && (
+                                    <input
+                                      autoFocus
+                                      type="text"
+                                      value={customOtherText}
+                                      onChange={(e) => setCustomOtherText(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") void handleClarifySubmit(msg._id, groups);
+                                      }}
+                                      placeholder="Nhập câu trả lời của bạn..."
+                                      disabled={isLoading}
+                                      className="mt-1.5 w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-[12px] text-indigo-900 outline-none placeholder:text-indigo-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-200 disabled:opacity-60"
+                                    />
+                                  )}
+                                </div>
                                 <button
-                                  key={q}
                                   type="button"
-                                  disabled={sendingChipMessageId === msg._id}
-                                  onClick={() => void handleChipClick(q, msg._id)}
-                                  className="chip-clarify"
+                                  disabled={isLoading || !hasSelection}
+                                  onClick={() => void handleClarifySubmit(msg._id, groups)}
+                                  className="w-full rounded-xl bg-indigo-600 py-2 text-[12px] font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                  {q}
+                                  {isLoading ? "Đang gửi..." : "Gửi"}
                                 </button>
-                              ))}
-                            </div>
-                          )}
+                              </div>
+                            );
+                          })()
+                        }
+
                         {msg.senderType === "ai" && productSuggestions.length > 0 && (
                           <div className="mt-2 space-y-2">
                             {productSuggestions.map((product) => (

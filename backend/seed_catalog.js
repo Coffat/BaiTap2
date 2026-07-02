@@ -27,117 +27,34 @@ dotenv.config();
 
 const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/uteshop';
 
-// Beautiful aesthetic flower images from Unsplash (categorized for absolute precision)
+const TARGET_IMAGE = 'https://lh3.googleusercontent.com/aida-public/AB6AXuBMJ3-Ea78WayHPejlpSsoKWf1DwuqSaorqxZlE1AYjedTSblB_rw4YLRo3EfhUKAFUeK0uA58HUTegsNVoC7VtCq1xEhmSyyYGFwP2nEwZnDoKBLVVQuSgBHrrkRcGazkkBg7znr9K5u6fFHr5fcZS1_i64eKHiXxwnT3D5zhVM2xGOKUbjYd8luykmalu7UFC-ksfGICcmQF00nJbLC67Jd0hlDnEziL4cuRHV4RrJkozf_Nm3pPj7NM9upneSv9mKYqkmgDaizM';
 const FLOWER_IMAGES = {
-  red_rose: [
-    'https://images.unsplash.com/photo-1548894175-ea255e2d6b3a?q=80&w=600&auto=format&fit=crop', // Red Rose Bouquet
-    'https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?q=80&w=600&auto=format&fit=crop', // Dark Red Rose
-    'https://images.unsplash.com/photo-1533604861209-7b6eb37243b7?q=80&w=600&auto=format&fit=crop'  // Bright Red Rose
-  ],
-  pink_rose: [
-    'https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?q=80&w=600&auto=format&fit=crop', // Pink Rose Bouquet
-    'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?q=80&w=600&auto=format&fit=crop', // Luxury Pink Rose
-    'https://images.unsplash.com/photo-1494972308805-463bc619d34e?q=80&w=600&auto=format&fit=crop'  // Pastel Pink Rose
-  ],
-  white_rose: [
-    'https://images.unsplash.com/photo-1531747118685-ca8fa6e08806?q=80&w=600&auto=format&fit=crop', // Beautiful White Rose Bouquet
-    'https://images.unsplash.com/photo-1434064511983-18c6dae20ed5?q=80&w=600&auto=format&fit=crop', // Simple White Rose
-    'https://images.unsplash.com/photo-1550583724-b2692b85b150?q=80&w=600&auto=format&fit=crop'  // White bouquet
-  ],
-  cream_rose: [
-    'https://images.unsplash.com/photo-1525648128964-c9ab217e1a4c?q=80&w=600&auto=format&fit=crop', // Cream Rose
-    'https://images.unsplash.com/photo-1508610048659-a06b669e3a71?q=80&w=600&auto=format&fit=crop'  // Peach-cream rose
-  ],
-  orange_rose: [
-    'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=600&auto=format&fit=crop', // Orange rose bouquet
-    'https://images.unsplash.com/photo-1612457814421-2e9603099039?q=80&w=600&auto=format&fit=crop', // Orange roses detail
-    'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?q=80&w=600&auto=format&fit=crop'  // Sweet cream-orange rose
-  ],
-  tulip_white: [
-    'https://images.unsplash.com/photo-1522383225653-ed111181a951?q=80&w=600&auto=format&fit=crop', // White tulips in vase
-    'https://images.unsplash.com/photo-1560185007-c5ca9d2c014d?q=80&w=600&auto=format&fit=crop'  // Pure white tulip bouquet
-  ],
-  tulip_yellow: [
-    'https://images.unsplash.com/photo-1550950158-d0d960dff51b?q=80&w=600&auto=format&fit=crop', // Yellow Tulip
-    'https://images.unsplash.com/photo-1525310072745-f49212b5ac6d?q=80&w=600&auto=format&fit=crop'  // Vibrant yellow tulips
-  ],
-  tulip_pink: [
-    'https://images.unsplash.com/photo-1521997534047-48b1596dd024?q=80&w=600&auto=format&fit=crop', // Tulip pink field
-    'https://images.unsplash.com/photo-1520763185298-1b434c919102?q=80&w=600&auto=format&fit=crop'  // Tulip blush
-  ],
-  tulip_blue: [
-    'https://images.unsplash.com/photo-1582967788606-a171c1080cb0?q=80&w=600&auto=format&fit=crop', // Soft aesthetic blue
-    'https://images.unsplash.com/photo-1447875569521-09a5a392534b?q=80&w=600&auto=format&fit=crop'  // Ice blue representation
-  ],
-  sunflower: [
-    'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?q=80&w=600&auto=format&fit=crop', // Sunflower Macro
-    'https://images.unsplash.com/photo-1590004953392-5aba2e72269a?q=80&w=600&auto=format&fit=crop', // Beautiful Sunflowers Bouquet
-    'https://images.unsplash.com/photo-1541256996761-85df2eff3139?q=80&w=600&auto=format&fit=crop'  // Sunflowers field
-  ],
-  lavender: [
-    'https://images.unsplash.com/photo-1471922694854-ff1b63b20054?q=80&w=600&auto=format&fit=crop', // Lavender field
-    'https://images.unsplash.com/photo-1528183429752-a97d0bf99b5a?q=80&w=600&auto=format&fit=crop'  // Lavender bouquet
-  ],
-  lily_white: [
-    'https://images.unsplash.com/photo-1502082553048-f009c37129b9?q=80&w=600&auto=format&fit=crop', // White Lily Bouquet
-    'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?q=80&w=600&auto=format&fit=crop'  // White lilies in bouquet
-  ],
-  lily_yellow: [
-    'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=600&auto=format&fit=crop', // Yellow Lily
-    'https://images.unsplash.com/photo-1558350315-8aa00e8e4590?q=80&w=600&auto=format&fit=crop'  // Yellow Lily field
-  ],
-  peony: [
-    'https://images.unsplash.com/photo-1563245372-f21724e3856d?q=80&w=600&auto=format&fit=crop', // Pink Peony
-    'https://images.unsplash.com/photo-1561181286-d3fee7d55364?q=80&w=600&auto=format&fit=crop'  // Royalty Peony
-  ],
-  hydrangea_blue: [
-    'https://images.unsplash.com/photo-1589244159943-460088ed5c92?q=80&w=600&auto=format&fit=crop', // Blue Hydrangea
-    'https://images.unsplash.com/photo-1507504038482-7621c518d50b?q=80&w=600&auto=format&fit=crop'  // Blue hydrangea macro
-  ],
-  hydrangea_pink: [
-    'https://images.unsplash.com/photo-1546182990-dffeafbe841d?q=80&w=600&auto=format&fit=crop', // Hydrangea pink
-    'https://images.unsplash.com/photo-1563245372-f21724e3856d?q=80&w=600&auto=format&fit=crop'  // Sweet Pink Hydrangeas
-  ],
-  lotus: [
-    'https://images.unsplash.com/photo-1618218168350-6e7c81151b64?q=80&w=600&auto=format&fit=crop', // Pink lotus
-    'https://images.unsplash.com/photo-1509024640771-4a34b2f15908?q=80&w=600&auto=format&fit=crop'  // Lotus pond
-  ],
-  orchid_white: [
-    'https://images.unsplash.com/photo-1566393028639-d108a42c46a7?q=80&w=600&auto=format&fit=crop', // Elegant White Orchid Bouquet
-    'https://images.unsplash.com/photo-1525310072745-f49212b5ac6d?q=80&w=600&auto=format&fit=crop'  // White Orchid elegant
-  ],
-  orchid_purple: [
-    'https://images.unsplash.com/photo-1521133573892-e44906baee46?q=80&w=600&auto=format&fit=crop', // Gorgeous Purple Orchid Bouquet
-    'https://images.unsplash.com/photo-1569429547055-3511eb087f58?q=80&w=600&auto=format&fit=crop'  // Purple orchids elegant
-  ],
-  chamomile: [
-    'https://images.unsplash.com/photo-1600180758890-6b94e61025a5?q=80&w=600&auto=format&fit=crop', // Chamomiles
-    'https://images.unsplash.com/photo-1596272875729-ed2ff7d6d9c5?q=80&w=600&auto=format&fit=crop'  // White daisies/chamomile
-  ],
-  gerbera: [
-    'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?q=80&w=600&auto=format&fit=crop', // Red Gerbera
-    'https://images.unsplash.com/photo-1558350315-8aa00e8e4590?q=80&w=600&auto=format&fit=crop'  // Orange Gerbera
-  ],
-  dahlia: [
-    'https://images.unsplash.com/photo-1549490353-b0f3408f654f?q=80&w=600&auto=format&fit=crop', // Red dahlia
-    'https://images.unsplash.com/photo-1504198266287-1659872e6590?q=80&w=600&auto=format&fit=crop'  // Pink Dahlia
-  ],
-  carnation: [
-    'https://images.unsplash.com/photo-1559715544-33be625347f3?q=80&w=600&auto=format&fit=crop'  // Carnation
-  ],
-  mixed: [
-    'https://images.unsplash.com/photo-1596436889106-be35e843f974?q=80&w=600&auto=format&fit=crop', // Aesthetic mixed bouquet
-    'https://images.unsplash.com/photo-1502082553048-f009c37129b9?q=80&w=600&auto=format&fit=crop', // Gorgeous garden flowers
-    'https://images.unsplash.com/photo-1490750967868-88aa4486c946?q=80&w=600&auto=format&fit=crop'  // Wildflowers bouquet
-  ],
-  condolence: [
-    'https://images.unsplash.com/photo-1508610048659-a06b669e3a71?q=80&w=600&auto=format&fit=crop', // Pure White Lilies bouquet
-    'https://images.unsplash.com/photo-1544816155-12df9643f363?q=80&w=600&auto=format&fit=crop'  // Quiet white flower condolence arrangement
-  ],
-  combo: [
-    'https://images.unsplash.com/photo-1596436889106-be35e843f974?q=80&w=600&auto=format&fit=crop', // Beautiful flower box
-    'https://images.unsplash.com/photo-1561181286-d3fee7d55364?q=80&w=600&auto=format&fit=crop'  // Elegant box pastel
-  ]
+  red_rose: [TARGET_IMAGE],
+  pink_rose: [TARGET_IMAGE],
+  white_rose: [TARGET_IMAGE],
+  cream_rose: [TARGET_IMAGE],
+  orange_rose: [TARGET_IMAGE],
+  tulip_white: [TARGET_IMAGE],
+  tulip_yellow: [TARGET_IMAGE],
+  tulip_pink: [TARGET_IMAGE],
+  tulip_blue: [TARGET_IMAGE],
+  sunflower: [TARGET_IMAGE],
+  lavender: [TARGET_IMAGE],
+  lily_white: [TARGET_IMAGE],
+  lily_yellow: [TARGET_IMAGE],
+  peony: [TARGET_IMAGE],
+  hydrangea_blue: [TARGET_IMAGE],
+  hydrangea_pink: [TARGET_IMAGE],
+  lotus: [TARGET_IMAGE],
+  orchid_white: [TARGET_IMAGE],
+  orchid_purple: [TARGET_IMAGE],
+  chamomile: [TARGET_IMAGE],
+  gerbera: [TARGET_IMAGE],
+  dahlia: [TARGET_IMAGE],
+  carnation: [TARGET_IMAGE],
+  mixed: [TARGET_IMAGE],
+  condolence: [TARGET_IMAGE],
+  combo: [TARGET_IMAGE]
 };
 
 // Base Pinterest alternate image for aesthetic layouts

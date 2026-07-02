@@ -6,9 +6,10 @@ import { CustomerVoucherDto, formatVoucherDiscount } from "@/features/voucher/vo
 type MyVouchersModalProps = {
   vouchers: CustomerVoucherDto[];
   onClose: () => void;
+  onSelectVoucher?: (code: string) => void;
 };
 
-export function MyVouchersModal({ vouchers, onClose }: MyVouchersModalProps) {
+export function MyVouchersModal({ vouchers, onClose, onSelectVoucher }: MyVouchersModalProps) {
   const navigate = useNavigate();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
@@ -57,26 +58,40 @@ export function MyVouchersModal({ vouchers, onClose }: MyVouchersModalProps) {
                     <p className="font-semibold text-deep-plum">{voucher.code}</p>
                     <p className="text-sm text-primary">{formatVoucherDiscount(voucher)}</p>
                     <p className="mt-1 text-xs text-dusk-gray">
-                      HSD: {new Date(voucher.validUntil).toLocaleDateString("vi-VN")}
+                      HSD: {new Date(voucher.endDate || voucher.validUntil || "").toLocaleDateString("vi-VN")}
                       {voucher.minOrderAmount > 0
                         ? ` · ĐH tối thiểu ${voucher.minOrderAmount.toLocaleString("vi-VN")}đ`
                         : ""}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy(voucher.code)}
-                    className="rounded-lg bg-soft-amethyst/50 px-2 py-1 text-xs font-semibold text-primary hover:bg-soft-amethyst/70"
-                  >
-                    {copiedCode === voucher.code ? "Đã copy" : "Copy"}
-                  </button>
+                  <div className="flex flex-col gap-1.5 items-end">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(voucher.code)}
+                      className="rounded-lg bg-soft-amethyst/50 px-2 py-1 text-xs font-semibold text-primary hover:bg-soft-amethyst/70 min-w-[60px]"
+                    >
+                      {copiedCode === voucher.code ? "Đã copy" : "Copy"}
+                    </button>
+                    {onSelectVoucher && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectVoucher(voucher.code);
+                          onClose();
+                        }}
+                        className="rounded-lg bg-primary px-2 py-1 text-xs font-semibold text-pure-ivory hover:bg-primary/90 min-w-[60px]"
+                      >
+                        Chọn
+                      </button>
+                    )}
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
         )}
 
-        {vouchers.length > 0 ? (
+        {vouchers.length > 0 && !onSelectVoucher ? (
           <button
             type="button"
             onClick={() => {

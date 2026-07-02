@@ -38,6 +38,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const navId = useId();
   const sheetId = `${navId}-sheet`;
 
@@ -237,15 +238,25 @@ export function Header() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 md:gap-3">
-          <div className="relative hidden min-w-0 items-center rounded-full border border-crystal-border bg-pure-ivory/70 px-3 py-1.5 transition-[border-color,box-shadow] focus-within:border-primary/30 focus-within:ring-2 focus-within:ring-primary/15 sm:flex md:max-w-[200px] lg:max-w-[240px] xl:max-w-[280px]">
+          <form 
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (searchQuery.trim()) {
+                navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+              }
+            }}
+            className="relative hidden min-w-0 items-center rounded-full border border-crystal-border bg-pure-ivory/70 px-3 py-1.5 transition-[border-color,box-shadow] focus-within:border-primary/30 focus-within:ring-2 focus-within:ring-primary/15 sm:flex md:max-w-[200px] lg:max-w-[240px] xl:max-w-[280px]"
+          >
             <MaterialIcon name="search" className="mr-1.5 shrink-0 text-dusk-gray text-[18px]" />
             <input
               className="min-w-0 flex-1 bg-transparent p-0 font-home-heading text-xs text-midnight-purple placeholder:text-dusk-gray focus:outline-none focus:ring-0 md:text-sm"
               placeholder="Tìm kiếm sản phẩm..."
               type="search"
               aria-label="Tìm kiếm sản phẩm"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
              />
-          </div>
+          </form>
 
           <div className="flex items-center gap-1.5 md:gap-2">
             {profile && (
@@ -530,15 +541,26 @@ export function Header() {
         aria-hidden={!mobileOpen}
         id={sheetId}
       >
-        <div className="mb-3 flex items-center rounded-full border border-crystal-border bg-lavender-mist/80 px-3 py-2">
+        <form 
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (searchQuery.trim()) {
+              navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+              setMobileOpen(false);
+            }
+          }}
+          className="mb-3 flex items-center rounded-full border border-crystal-border bg-lavender-mist/80 px-3 py-2"
+        >
           <MaterialIcon name="search" className="mr-2 text-dusk-gray text-[20px]" />
           <input
             className="w-full bg-transparent font-home-heading text-sm text-midnight-purple placeholder:text-dusk-gray focus:outline-none"
             placeholder="Tìm kiếm sản phẩm..."
             type="search"
             aria-label="Tìm kiếm sản phẩm"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
-        </div>
+        </form>
         <ul className="flex flex-col gap-1">
           {NAV_LINKS.map((item) => {
             if ('isDropdown' in item && item.isDropdown) {

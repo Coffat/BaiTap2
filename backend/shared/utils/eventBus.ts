@@ -45,7 +45,9 @@ export interface OrderStatusChangedPayload extends BaseEventPayload {
   orderCode: string;
   oldStatus: string;
   newStatus: string;
+  needsRefund?: boolean; // true khi hủy đơn online đã thanh toán cần hoàn tiền
 }
+
 
 export interface ChatMessageReceivedPayload extends BaseEventPayload {
   conversationId: string;

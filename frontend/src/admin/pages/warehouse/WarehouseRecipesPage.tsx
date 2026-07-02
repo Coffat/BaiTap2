@@ -9,6 +9,7 @@ export function WarehouseRecipesPage() {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRecipe, setEditingRecipe] = useState<RecipeItem | null>(null);
+  const [isViewMode, setIsViewMode] = useState(false);
 
   const loadRecipes = async () => {
     try {
@@ -28,11 +29,19 @@ export function WarehouseRecipesPage() {
 
   const handleCreate = () => {
     setEditingRecipe(null);
+    setIsViewMode(false);
     setIsModalOpen(true);
   };
 
   const handleEdit = (recipe: RecipeItem) => {
     setEditingRecipe(recipe);
+    setIsViewMode(false);
+    setIsModalOpen(true);
+  };
+
+  const handleView = (recipe: RecipeItem) => {
+    setEditingRecipe(recipe);
+    setIsViewMode(true);
     setIsModalOpen(true);
   };
 
@@ -220,12 +229,20 @@ export function WarehouseRecipesPage() {
                         </span>
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button 
-                          onClick={() => handleEdit(r)}
-                          style={{ background: "transparent", border: "none", color: "#818cf8", cursor: "pointer", padding: "4px", fontSize: "13px", fontWeight: 500 }}
-                        >
-                          Sửa
-                        </button>
+                        <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                          <button 
+                            onClick={() => handleView(r)}
+                            style={{ background: "transparent", border: "none", color: "#10b981", cursor: "pointer", padding: "4px", fontSize: "13px", fontWeight: 500 }}
+                          >
+                            Chi tiết
+                          </button>
+                          <button 
+                            onClick={() => handleEdit(r)}
+                            style={{ background: "transparent", border: "none", color: "#818cf8", cursor: "pointer", padding: "4px", fontSize: "13px", fontWeight: 500 }}
+                          >
+                            Sửa
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -290,6 +307,7 @@ export function WarehouseRecipesPage() {
         <RecipeModal 
           onClose={handleModalClose}
           initialData={editingRecipe}
+          isViewMode={isViewMode}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 import { api } from "../../lib/api";
 
-export type AiProviderId = "ollama" | "openrouter";
+export type AiProviderId = "ollama" | "openrouter" | "gemini";
 export type AiPriceTier = "free" | "paid";
 export type AiRuntimeSource = "store_settings" | "env_default";
 export type AiHealthStatusCode =

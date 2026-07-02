@@ -1,4 +1,4 @@
-export type AiProviderId = 'ollama' | 'openrouter';
+export type AiProviderId = 'ollama' | 'openrouter' | 'gemini';
 export type AiPriceTier = 'free' | 'paid';
 
 export interface AiModelCatalogEntry {
@@ -24,6 +24,19 @@ const ollamaEntry = (
   supportsJsonProtocol: true,
 });
 
+const geminiEntry = (
+  modelId: string,
+  label: string
+): AiModelCatalogEntry => ({
+  provider: 'gemini',
+  modelId,
+  label,
+  priceTier: 'free',
+  enabled: true,
+  supportsStreaming: true,
+  supportsJsonProtocol: true,
+});
+
 /** OpenRouter $0 models — đổi model khi một bản bị rate limit (429). */
 const openRouterFree = (
   modelId: string,
@@ -41,6 +54,9 @@ const openRouterFree = (
 
 export const AI_MODEL_CATALOG: AiModelCatalogEntry[] = [
   ollamaEntry('gemma4:e4b', 'Gemma 4 E4B — Local Ollama'),
+  geminiEntry('gemini-2.5-flash', 'Gemini 2.5 Flash — Native Google API'),
+  geminiEntry('gemini-2.0-flash', 'Gemini 2.0 Flash — Native Google API'),
+  geminiEntry('gemini-1.5-flash', 'Gemini 1.5 Flash — Native Google API'),
 
   // Router: OpenRouter tự chọn model free còn quota (giảm 429 trên một model cố định)
   openRouterFree('openrouter/free', 'OpenRouter Free Router — tự luân phiên model free'),
@@ -91,6 +107,9 @@ const normalizeModelId = (modelId: string): string => modelId.trim();
 export const createOllamaCatalogEntry = (modelId: string): AiModelCatalogEntry =>
   ollamaEntry(modelId, `${modelId} — Local Ollama`);
 
+export const createGeminiCatalogEntry = (modelId: string): AiModelCatalogEntry =>
+  geminiEntry(modelId, `${modelId} — Native Google API`);
+
 /** Thứ tự thử khi model chính bị OpenRouter 429 (chỉ free). */
 export const getOpenRouterFreeFallbackModelIds = (primaryModelId: string): string[] => {
   const freeIds = AI_MODEL_CATALOG.filter(
@@ -108,22 +127,27 @@ export const getOpenRouterFreeFallbackModelIds = (primaryModelId: string): strin
     if (!ordered.includes(id)) ordered.push(id);
   }
   return ordered;
-};
+}
 
 export const findCatalogEntry = (
   provider: string,
   modelId: string
-): AiModelCatalogEntry | undefined =>
-  normalizeProvider(provider) === 'ollama'
-    ? normalizeModelId(modelId)
-      ? createOllamaCatalogEntry(normalizeModelId(modelId))
-      : undefined
-    : AI_MODEL_CATALOG.find(
-        (entry) =>
-          entry.enabled &&
-          entry.provider === normalizeProvider(provider) &&
-          entry.modelId === normalizeModelId(modelId)
-      );
+): AiModelCatalogEntry | undefined => {
+  const normProvider = normalizeProvider(provider);
+  const normModelId = normalizeModelId(modelId);
+  if (normProvider === 'ollama') {
+    return normModelId ? createOllamaCatalogEntry(normModelId) : undefined;
+  }
+  if (normProvider === 'gemini') {
+    return normModelId ? createGeminiCatalogEntry(normModelId) : undefined;
+  }
+  return AI_MODEL_CATALOG.find(
+    (entry) =>
+      entry.enabled &&
+      entry.provider === normProvider &&
+      entry.modelId === normModelId
+  );
+};
 
 export const assertValidModelSelection = (provider: string, modelId: string): AiModelCatalogEntry => {
   const entry = findCatalogEntry(provider, modelId);

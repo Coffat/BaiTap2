@@ -19,6 +19,7 @@ export interface CartState {
   shippingFee: number;
   discountAmount: number;
   totalAmount: number;
+  couponCode: string | null;
 }
 
 const CART_STORAGE_KEY = "uteshop_cart";
@@ -51,6 +52,7 @@ const loadCartFromStorage = (): CartState => {
           subtotal,
           shippingFee,
           totalAmount: Math.max(0, subtotal + shippingFee - (parsed.discountAmount ?? 0)),
+          couponCode: parsed.couponCode ?? null,
         };
       }
     }
@@ -64,6 +66,7 @@ const loadCartFromStorage = (): CartState => {
     shippingFee: 0,
     discountAmount: 0,
     totalAmount: 0,
+    couponCode: null,
   };
 };
 
@@ -146,6 +149,7 @@ const cartSlice = createSlice({
       state.shippingFee = 0;
       state.discountAmount = 0;
       state.totalAmount = 0;
+      state.couponCode = null;
 
       try {
         localStorage.removeItem(CART_STORAGE_KEY);
@@ -158,9 +162,18 @@ const cartSlice = createSlice({
       state.discountAmount = action.payload;
       recalculateCartTotals(state);
     },
+
+    setCouponCode(state, action: PayloadAction<string | null>) {
+      state.couponCode = action.payload;
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Lỗi lưu couponCode vào localStorage:", e);
+      }
+    },
   },
 });
 
-export const { addToCart, updateQuantity, removeFromCart, clearCart, applyDiscount } =
+export const { addToCart, updateQuantity, removeFromCart, clearCart, applyDiscount, setCouponCode } =
   cartSlice.actions;
 export const cartReducer = cartSlice.reducer;

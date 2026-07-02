@@ -85,8 +85,24 @@ export const loginUser = async (email?: string, password?: string): Promise<{ us
     throw throwError('Không tìm thấy người dùng', 404);
   }
 
+  // ── Tài khoản chưa xác thực email ──────────────────────────────────────────
+  if (user.status === UserStatus.PENDING) {
+    // Gửi lại OTP xác thực (không đồng bộ để không delay response)
+    const otp = generateOtp();
+    await redisClient.setEx(`otp_register:${email}`, 300, otp);
+    sendOtpEmail(email, otp, 'register').catch((err) => {
+      console.error('[AuthService] Lỗi khi gửi lại OTP xác thực:', err);
+    });
+
+    const err = new Error('Tài khoản chưa xác thực email. Mã OTP mới đã được gửi, vui lòng kiểm tra email.') as Error & { status?: number; code?: string; email?: string };
+    err.status = 403;
+    err.code = 'PENDING_VERIFICATION';
+    err.email = email;
+    throw err;
+  }
+
   if (user.status !== UserStatus.ACTIVE) {
-    throw throwError('Tài khoản chưa được kích hoạt hoặc đã bị khóa', 403);
+    throw throwError('Tài khoản đã bị khóa hoặc không hoạt động', 403);
   }
 
   const hash = user.passwordHash;
@@ -108,6 +124,7 @@ export const loginUser = async (email?: string, password?: string): Promise<{ us
 
   return { user, accessToken, refreshToken };
 };
+
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
 export const forgotPassword = async (email: string): Promise<{ message: string }> => {

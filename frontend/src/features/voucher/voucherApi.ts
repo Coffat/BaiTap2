@@ -7,7 +7,8 @@ export type CustomerVoucherDto = {
   discountValue: number;
   maxDiscountAmount: number | null;
   minOrderAmount: number;
-  validUntil: string;
+  validUntil?: string;
+  endDate: string;
   usageLimit: number | null;
   usedCount: number;
 };

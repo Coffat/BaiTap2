@@ -4,7 +4,7 @@ import { MaterialIcon } from "@/components/ui/MaterialIcon";
 import { RootState, AppDispatch } from "@/store";
 import { updateQuantity, removeFromCart, clearCart, addToCart } from "@/features/cart/cartSlice";
 import { formatVND, getProductImage } from "./ProductList";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BackendProduct, fetchProducts } from "@/features/catalog/catalogSlice";
 import { resolvePrimaryVariant } from "@/lib/variant";
 import { parseDecimalPrice } from "@/lib/price";
@@ -13,10 +13,6 @@ export function Cart() {
   const dispatch = useDispatch<AppDispatch>();
   const { items, subtotal } = useSelector((state: RootState) => state.cart);
   const { products } = useSelector((state: RootState) => state.catalog);
-
-  const [promoCode, setPromoCode] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
-  const [promoError, setPromoError] = useState("");
 
   // Tải danh mục sản phẩm phục vụ phần "Gợi Ý Cho Bạn"
   useEffect(() => {
@@ -29,21 +25,12 @@ export function Cart() {
   const SHIPPING_THRESHOLD = 1000000; // Miễn phí ship từ 1.000.000đ
   const SHIPPING_FEE = 30000;
   const shippingCost = subtotal >= SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
-  const finalPrice = subtotal + shippingCost - (promoApplied ? 50000 : 0);
+  const finalPrice = subtotal + shippingCost;
 
   const progressPercentage = Math.min((subtotal / SHIPPING_THRESHOLD) * 100, 100);
   const dynamicRemaining = SHIPPING_THRESHOLD - subtotal;
 
-  const handleApplyPromo = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (promoCode.trim().toUpperCase() === "UTESHOPNEW") {
-      setPromoApplied(true);
-      setPromoError("");
-    } else {
-      setPromoError("Mã giảm giá không hợp lệ hoặc đã hết hạn.");
-      setPromoApplied(false);
-    }
-  };
+
 
   const handleUpdateQty = (productId: string, variantId: string, currentQty: number, change: number, stock: number) => {
     const newQty = currentQty + change;
@@ -372,15 +359,7 @@ export function Cart() {
                   )}
                 </div>
 
-                {promoApplied && (
-                  <div className="flex justify-between items-center text-[#059669] font-semibold bg-emerald-50/50 px-3 py-2 rounded-xl border border-emerald-100/30">
-                    <span className="flex items-center gap-1">
-                      <MaterialIcon name="discount" className="text-sm" />
-                      Ưu đãi mới (UTESHOPNEW)
-                    </span>
-                    <span>-{formatVND(50000)}</span>
-                  </div>
-                )}
+
 
                 <div className="h-px bg-crystal-border/60 my-3"></div>
 
@@ -396,59 +375,7 @@ export function Cart() {
 
               </div>
 
-              {/* Promo code input with suggestions */}
-              <div className="bg-pure-ivory/50 rounded-2xl p-4 mb-6 border border-crystal-border/40">
-                <form onSubmit={handleApplyPromo} className="space-y-3">
-                  <label className="text-xs font-bold text-deep-plum block flex items-center gap-1">
-                    <MaterialIcon name="redeem" className="text-primary text-[15px]" />
-                    Mã giảm giá / Quà tặng
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Nhập mã ưu đãi..."
-                      value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
-                      disabled={promoApplied}
-                      className="flex-1 bg-pure-ivory border border-crystal-border text-sm px-3.5 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 font-semibold"
-                    />
-                    <button
-                      type="submit"
-                      disabled={promoApplied || !promoCode}
-                      className="bg-deep-plum hover:bg-primary disabled:bg-dusk-gray/30 text-pure-ivory text-xs font-bold px-4 py-2.5 rounded-xl active-press disabled:opacity-50 cursor-pointer"
-                    >
-                      Áp dụng
-                    </button>
-                  </div>
-                </form>
- 
-                {/* Clickable Quick Coupon Suggestion */}
-                {!promoApplied && (
-                  <div className="mt-2.5 flex items-center gap-1.5 text-xs text-dusk-gray font-medium">
-                    <span>Mã cho bạn:</span>
-                    <button
-                      type="button"
-                      onClick={() => setPromoCode("UTESHOPNEW")}
-                      className="bg-soft-amethyst/30 hover:bg-soft-amethyst/60 text-deep-plum px-2.5 py-1 rounded-lg border border-crystal-border font-bold text-[10px] active-press hover:scale-105 transition-[background-color,transform] duration-200 cursor-pointer"
-                    >
-                      UTESHOPNEW 🎁
-                    </button>
-                  </div>
-                )}
- 
-                {promoApplied && (
-                  <p className="text-xs text-[#059669] mt-2 font-bold flex items-center gap-1 bg-emerald-50 px-2 py-1 rounded-lg">
-                    <MaterialIcon name="check_circle" className="text-[14px]" />
-                    Đã giảm 50.000đ cho đơn hàng!
-                  </p>
-                )}
-                {promoError && (
-                  <p className="text-xs text-error mt-2 font-semibold flex items-center gap-1 bg-red-50 px-2 py-1 rounded-lg">
-                    <MaterialIcon name="error" className="text-[14px]" />
-                    {promoError}
-                  </p>
-                )}
-              </div>
+
  
               {/* Go to Checkout */}
               <Link

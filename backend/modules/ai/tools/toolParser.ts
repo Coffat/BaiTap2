@@ -56,11 +56,36 @@ const extractFirstJsonObject = (raw: string): string | null => {
   return null;
 };
 
+const autoRecoverPayload = (payload: unknown): unknown => {
+  if (payload != null && typeof payload === 'object' && !Array.isArray(payload)) {
+    const payloadObj = payload as Record<string, any>;
+    const typeVal = payloadObj.type;
+    
+    if (typeof typeVal === 'string' && typeVal !== 'tool_call' && typeVal !== 'no_tool' && typeVal !== 'handoff') {
+      const { type, ...args } = payloadObj;
+      
+      if (type === 'clarifyRequirement') {
+        if (!args.options || !Array.isArray(args.options) || args.options.length === 0) {
+          args.options = ['Khác'];
+        }
+      }
+      
+      return {
+        type: 'tool_call',
+        toolName: type,
+        arguments: args,
+      };
+    }
+  }
+  return payload;
+};
+
 export const parsePass1Decision = (rawText: string): ParsedPass1Decision => {
   // Strip thinking blocks so chain-of-thought text before the JSON doesn't
   // corrupt extraction or cause false JSON matches inside reasoning content.
   const cleaned = stripThinkingBlocks(rawText);
-  const strictPayload = tryParseJson(cleaned.trim());
+  let strictPayload = tryParseJson(cleaned.trim());
+  strictPayload = autoRecoverPayload(strictPayload);
   if (strictPayload != null) {
     const strictResult = toolCallProtocolSchema.safeParse(strictPayload);
     if (strictResult.success) {
@@ -83,7 +108,8 @@ export const parsePass1Decision = (rawText: string): ParsedPass1Decision => {
 
   const firstObject = extractFirstJsonObject(cleaned);
   if (firstObject) {
-    const extractedPayload = tryParseJson(firstObject);
+    let extractedPayload = tryParseJson(firstObject);
+    extractedPayload = autoRecoverPayload(extractedPayload);
     if (extractedPayload != null) {
       const extractedResult = toolCallProtocolSchema.safeParse(extractedPayload);
       if (extractedResult.success) {

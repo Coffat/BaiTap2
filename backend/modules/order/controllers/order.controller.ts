@@ -6,6 +6,9 @@ import OrderStatus from '../../../shared/enums/OrderStatus.js';
 import { AppError } from '../../../shared/utils/AppError.js';
 import { calculateOrderTotal } from '../../marketing/services/discount.service.js';
 import Cart from '../models/Cart.js';
+// Side-effect import: kéo global `declare global { namespace Express { interface Request } }` vào scope
+import '../../../shared/middlewares/authenticate.js';
+
 
 const ADMIN_STAFF_ROLES = ['ADMIN', 'SALES', 'STORE_STAFF', 'WAREHOUSE_STAFF'];
 
@@ -167,3 +170,18 @@ export const requestReturn = asyncHandler(async (req: Request, res: Response) =>
   const order = await orderService.requestReturnOrder(id, req.user!.id, reason);
   sendSuccess(res, 200, 'Gửi yêu cầu trả hàng thành công', order);
 });
+
+// PATCH /api/v1/orders/:id/confirm-refund – Admin xác nhận đã hoàn tiền
+export const confirmRefund = asyncHandler(async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { note } = req.body;
+
+  const ALLOWED_ROLES = ['ADMIN', 'SALES'];
+  if (!ALLOWED_ROLES.includes(req.user!.role)) {
+    return sendError(res, 403, 'Bạn không có quyền xác nhận hoàn tiền');
+  }
+
+  const order = await orderService.confirmRefund(id as string, req.user!.id, note);
+  sendSuccess(res, 200, 'Xác nhận hoàn tiền thành công', order);
+});
+

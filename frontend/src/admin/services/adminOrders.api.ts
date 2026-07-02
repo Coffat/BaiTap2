@@ -229,3 +229,24 @@ export async function updateAdminOrderDetails(orderId: string, payload: AdminUpd
   const response = await api.put(`/api/v1/admin/orders/${orderId}`, payload);
   return response.data.data;
 }
+
+export interface AdminVoucherDto {
+  _id: string;
+  code: string;
+  discountType: string;
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  startDate: string;
+  endDate: string;
+  usageLimit: number | null;
+  usedCount: number;
+}
+
+export async function fetchCustomerAvailableVouchers(customerId: string): Promise<AdminVoucherDto[]> {
+  const response = await api.get(`/api/v1/admin/vouchers`, {
+    params: { customerId },
+  });
+  return response.data.data;
+}
+

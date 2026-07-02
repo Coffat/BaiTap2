@@ -38,10 +38,15 @@ export const buildAlternateProviderRuntimes = (
     alternates.push(buildRuntimeFromCatalog('ollama', aiConfig.ollamaModel, 'env_default'));
   }
 
+  if (primary.provider !== 'gemini' && (process.env.GEMINI_API_KEY || aiConfig.geminiApiKey?.trim())) {
+    alternates.push(buildRuntimeFromCatalog('gemini', aiConfig.geminiModel, 'env_default'));
+  }
+
   if (
     aiConfig.defaultProvider !== primary.provider &&
     aiConfig.defaultModelId &&
-    (aiConfig.defaultProvider !== 'openrouter' || readOpenRouterApiKey())
+    (aiConfig.defaultProvider !== 'openrouter' || readOpenRouterApiKey()) &&
+    (aiConfig.defaultProvider !== 'gemini' || process.env.GEMINI_API_KEY || aiConfig.geminiApiKey?.trim())
   ) {
     alternates.push(
       buildRuntimeFromCatalog(aiConfig.defaultProvider, aiConfig.defaultModelId, 'env_default')

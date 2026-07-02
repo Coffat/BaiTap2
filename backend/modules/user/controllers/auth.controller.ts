@@ -20,7 +20,22 @@ export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
 // POST /api/v1/auth/login
 export const login = asyncHandler(async (req: Request, res: Response) => {
   const { email, password } = req.body;
-  const { user, accessToken, refreshToken } = await authService.loginUser(email, password);
+
+  let user: any, accessToken: string, refreshToken: string;
+  try {
+    ({ user, accessToken, refreshToken } = await authService.loginUser(email, password));
+  } catch (err: any) {
+    // Tài khoản chưa xác thực: trả về code đặc biệt để frontend redirect sang trang verify OTP
+    if (err.code === 'PENDING_VERIFICATION') {
+      return res.status(403).json({
+        success: false,
+        message: err.message,
+        code: 'PENDING_VERIFICATION',
+        email: err.email,
+      });
+    }
+    throw err;
+  }
 
   res.cookie('accessToken', accessToken, {
     httpOnly: true, sameSite: 'strict', maxAge: 15 * 60 * 1000,
@@ -42,6 +57,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     redirectUrl: roleRedirect[user.role as string] ?? '/user/profile',
   });
 });
+
 
 // POST /api/v1/auth/forgot-password
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {

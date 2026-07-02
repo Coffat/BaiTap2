@@ -57,7 +57,7 @@ export interface StoreSettings {
   webhookUrl: string;
   webhookEnabled: boolean;
   logoUrl: string;
-  aiProvider: "ollama" | "openrouter";
+  aiProvider: "ollama" | "openrouter" | "gemini";
   aiModelId: string;
 }
 

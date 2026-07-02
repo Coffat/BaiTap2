@@ -250,6 +250,7 @@ export const completeOllamaResponse = async (
         model: runtime.modelId,
         messages: promptMessages,
         stream: false,
+        ...(options.responseFormat === 'json_object' ? { format: 'json' } : {}),
         options: {
           temperature: options.temperature ?? runtime.toolDecisionTemperature,
           num_predict: options.maxPredictTokens ?? runtime.toolDecisionMaxPredictTokens,
